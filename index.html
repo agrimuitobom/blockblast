@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ジュエルブロックパズル</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap');
+
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            background: linear-gradient(135deg, #1a0b2e, #0d1b2a);
+            color: white;
+            touch-action: none; /* スクロール防止 */
+            overflow: hidden;
+        }
+
+        /* 宝石ブロックのスタイル */
+        .jewel {
+            border-radius: 6px;
+            box-shadow: 
+                inset 0 0 10px rgba(255,255,255,0.4), 
+                inset 2px 2px 4px rgba(255,255,255,0.7), 
+                inset -2px -2px 6px rgba(0,0,0,0.6), 
+                0 3px 5px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.2);
+            position: relative;
+        }
+
+        .jewel::after {
+            content: '';
+            position: absolute;
+            top: 10%;
+            left: 10%;
+            width: 30%;
+            height: 30%;
+            background: linear-gradient(135deg, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 100%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        /* 各色の定義 */
+        .jewel-red { background: linear-gradient(135deg, #ff4d4d, #b30000); }
+        .jewel-blue { background: linear-gradient(135deg, #4d94ff, #0033cc); }
+        .jewel-green { background: linear-gradient(135deg, #4dff88, #009933); }
+        .jewel-yellow { background: linear-gradient(135deg, #ffff4d, #cc9900); }
+        .jewel-purple { background: linear-gradient(135deg, #d24dff, #6600cc); }
+        .jewel-orange { background: linear-gradient(135deg, #ffa64d, #cc5200); }
+        .jewel-cyan { background: linear-gradient(135deg, #4dffff, #009999); }
+
+        /* グリッドのセル */
+        .grid-cell {
+            background-color: rgba(255, 255, 255, 0.05);
+            border-radius: 6px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.03);
+            transition: background-color 0.1s;
+        }
+
+        .grid-cell.hover-valid {
+            background-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+
+        /* トレイ内のシェイプ */
+        .tray-shape-container {
+            display: grid;
+            gap: 2px;
+            transform: scale(0.6);
+            transform-origin: center;
+            transition: transform 0.2s, opacity 0.2s;
+            cursor: pointer;
+        }
+
+        .tray-shape-container:active {
+            transform: scale(0.55);
+        }
+
+        /* ドラッグ中のクローン */
+        .drag-clone {
+            position: absolute;
+            pointer-events: none;
+            z-index: 1000;
+            display: grid;
+            gap: 2px;
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.5));
+            /* 指で隠れないように上にずらす */
+            transform: translate(-50%, -120%); 
+        }
+
+        /* アニメーション */
+        @keyframes clearLine {
+            0% { transform: scale(1); opacity: 1; filter: brightness(1); }
+            50% { transform: scale(1.2); opacity: 0.8; filter: brightness(2); }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        .clearing {
+            animation: clearLine 0.3s forwards ease-in-out;
+        }
+        
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .pop-in {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .combo-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            font-weight: 800;
+            color: #ffd700;
+            text-shadow: 0 0 10px rgba(255,100,0,0.8), 2px 2px 0px #000;
+            pointer-events: none;
+            z-index: 50;
+            opacity: 0;
+            transition: opacity 0.3s, transform 0.3s;
+        }
+
+        .combo-anim {
+            opacity: 1;
+            transform: translate(-50%, -100%) scale(1.2);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+
+    <div class="w-full max-w-md p-4 relative flex flex-col h-screen md:h-auto md:max-h-[90vh]">
+        
+        <!-- ヘッダー (スコア) -->
+        <div class="flex justify-between items-center mb-6 bg-white/10 p-4 rounded-xl backdrop-blur-sm shadow-lg">
+            <div>
+                <div class="text-sm text-gray-300 font-bold">スコア</div>
+                <div id="scoreDisplay" class="text-3xl font-extrabold text-blue-300">0</div>
+            </div>
+            <div class="text-right">
+                <div class="text-sm text-gray-300 font-bold">ハイスコア</div>
+                <div id="highScoreDisplay" class="text-2xl font-extrabold text-yellow-300">0</div>
+            </div>
+        </div>
+
+        <!-- コンボ表示用 -->
+        <div id="comboDisplay" class="combo-text">コンボ!</div>
+
+        <!-- ゲームボード -->
+        <div id="boardContainer" class="bg-black/40 p-2 rounded-xl backdrop-blur-md shadow-2xl relative">
+            <div id="grid" class="grid grid-cols-8 grid-rows-8 gap-1 aspect-square w-full">
+                <!-- セルはJSで生成 -->
+            </div>
+        </div>
+
+        <!-- シェイプトレイ (3つのブロック) -->
+        <div class="flex-1 flex justify-center items-center mt-6">
+            <div id="tray" class="flex justify-around items-center w-full h-32 bg-white/5 rounded-xl p-2 shadow-inner">
+                <!-- シェイプはJSで生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ゲームオーバーモーダル -->
+    <div id="gameOverModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center backdrop-blur-sm transition-opacity">
+        <div class="bg-gradient-to-b from-gray-800 to-gray-900 p-8 rounded-2xl shadow-2xl text-center max-w-sm w-[90%] border border-gray-700 pop-in">
+            <h2 class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-red-400 to-yellow-400 mb-2">ゲームオーバー</h2>
+            <p class="text-gray-300 mb-6">配置できるブロックがありません</p>
+            
+            <div class="bg-black/50 rounded-lg p-4 mb-6">
+                <div class="text-sm text-gray-400">最終スコア</div>
+                <div id="finalScore" class="text-4xl font-bold text-white">0</div>
+            </div>
+
+            <button onclick="resetGame()" class="w-full py-4 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-400 hover:to-purple-500 rounded-xl font-bold text-lg shadow-lg transform transition active:scale-95">
+                もう一度プレイ
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- 定数と設定 ---
+        const GRID_SIZE = 8;
+        let score = 0;
+        let highScore = 0;
+        let comboCount = 0;
+        let board = Array(GRID_SIZE).fill().map(() => Array(GRID_SIZE).fill(null));
+        let currentShapes = [];
+
+        // ブロックの色クラス
+        const COLORS = ['jewel-red', 'jewel-blue', 'jewel-green', 'jewel-yellow', 'jewel-purple', 'jewel-orange', 'jewel-cyan'];
+
+        // シェイプの定義 (1=ブロックあり, 0=空白)
+        const SHAPE_TEMPLATES = [
+            // 1x1
+            { matrix: [[1]], colorIdx: 0 },
+            // 2x1, 1x2
+            { matrix: [[1, 1]], colorIdx: 1 },
+            { matrix: [[1], [1]], colorIdx: 1 },
+            // 3x1, 1x3
+            { matrix: [[1, 1, 1]], colorIdx: 2 },
+            { matrix: [[1], [1], [1]], colorIdx: 2 },
+            // 4x1, 1x4
+            { matrix: [[1, 1, 1, 1]], colorIdx: 3 },
+            { matrix: [[1], [1], [1], [1]], colorIdx: 3 },
+            // 5x1, 1x5
+            { matrix: [[1, 1, 1, 1, 1]], colorIdx: 4 },
+            { matrix: [[1], [1], [1], [1], [1]], colorIdx: 4 },
+            // 2x2 スクエア
+            { matrix: [[1, 1], [1, 1]], colorIdx: 5 },
+            // 3x3 スクエア
+            { matrix: [[1, 1, 1], [1, 1, 1], [1, 1, 1]], colorIdx: 6 },
+            // L字 (小)
+            { matrix: [[1, 0], [1, 1]], colorIdx: 0 },
+            { matrix: [[0, 1], [1, 1]], colorIdx: 0 },
+            { matrix: [[1, 1], [1, 0]], colorIdx: 0 },
+            { matrix: [[1, 1], [0, 1]], colorIdx: 0 },
+            // L字 (大)
+            { matrix: [[1, 0, 0], [1, 0, 0], [1, 1, 1]], colorIdx: 2 },
+            { matrix: [[0, 0, 1], [0, 0, 1], [1, 1, 1]], colorIdx: 2 },
+            { matrix: [[1, 1, 1], [1, 0, 0], [1, 0, 0]], colorIdx: 2 },
+            { matrix: [[1, 1, 1], [0, 0, 1], [0, 0, 1]], colorIdx: 2 },
+            // T字
+            { matrix: [[1, 1, 1], [0, 1, 0]], colorIdx: 4 },
+            { matrix: [[0, 1, 0], [1, 1, 1]], colorIdx: 4 },
+            { matrix: [[1, 0], [1, 1], [1, 0]], colorIdx: 4 },
+            { matrix: [[0, 1], [1, 1], [0, 1]], colorIdx: 4 },
+            // 斜め (階段)
+            { matrix: [[1, 1, 0], [0, 1, 1]], colorIdx: 5 },
+            { matrix: [[0, 1, 1], [1, 1, 0]], colorIdx: 5 }
+        ];
+
+        // --- DOM要素 ---
+        const gridEl = document.getElementById('grid');
+        const trayEl = document.getElementById('tray');
+        const scoreEl = document.getElementById('scoreDisplay');
+        const highScoreEl = document.getElementById('highScoreDisplay');
+        const gameOverModal = document.getElementById('gameOverModal');
+        const finalScoreEl = document.getElementById('finalScore');
+        const comboDisplay = document.getElementById('comboDisplay');
+
+        // ドラッグ状態
+        let dragInfo = null;
+
+        // --- 初期化 ---
+        function initGrid() {
+            gridEl.innerHTML = '';
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'grid-cell w-full h-full';
+                    cell.dataset.row = r;
+                    cell.dataset.col = c;
+                    gridEl.appendChild(cell);
+                }
+            }
+        }
+
+        function updateBoardView() {
+            const cells = gridEl.children;
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const cell = cells[r * GRID_SIZE + c];
+                    const blockColor = board[r][c];
+                    
+                    // 古いジュエルクラスを削除
+                    cell.className = 'grid-cell w-full h-full';
+                    cell.innerHTML = '';
+                    
+                    if (blockColor) {
+                        cell.classList.add('jewel', blockColor);
+                    }
+                }
+            }
+        }
+
+        function getRandomShape() {
+            const template = SHAPE_TEMPLATES[Math.floor(Math.random() * SHAPE_TEMPLATES.length)];
+            return {
+                matrix: template.matrix,
+                colorClass: COLORS[template.colorIdx]
+            };
+        }
+
+        function spawnShapes() {
+            trayEl.innerHTML = '';
+            currentShapes = [getRandomShape(), getRandomShape(), getRandomShape()];
+            
+            currentShapes.forEach((shape, index) => {
+                const shapeContainer = document.createElement('div');
+                shapeContainer.className = 'tray-shape-container';
+                shapeContainer.style.gridTemplateColumns = `repeat(${shape.matrix[0].length}, 1fr)`;
+                shapeContainer.dataset.index = index;
+
+                // イベントリスナーの追加（タッチ＆マウス対応）
+                shapeContainer.addEventListener('mousedown', handleDragStart);
+                shapeContainer.addEventListener('touchstart', handleDragStart, { passive: false });
+
+                for (let r = 0; r < shape.matrix.length; r++) {
+                    for (let c = 0; c < shape.matrix[r].length; c++) {
+                        const block = document.createElement('div');
+                        // トレイ内での見た目用サイズ（固定）
+                        block.style.width = '24px';
+                        block.style.height = '24px';
+                        
+                        if (shape.matrix[r][c]) {
+                            block.className = `jewel ${shape.colorClass}`;
+                        } else {
+                            block.style.visibility = 'hidden';
+                        }
+                        shapeContainer.appendChild(block);
+                    }
+                }
+                trayEl.appendChild(shapeContainer);
+            });
+            checkGameOver();
+        }
+
+        // --- ドラッグ＆ドロップ処理 ---
+
+        function handleDragStart(e) {
+            // 左クリックまたはタッチのみ
+            if (e.type === 'mousedown' && e.button !== 0) return;
+            e.preventDefault(); // スクロール防止
+
+            const shapeIndex = e.currentTarget.dataset.index;
+            const shapeData = currentShapes[shapeIndex];
+            const originalElement = e.currentTarget;
+
+            // グリッドセルの実際のサイズを取得
+            const cellRect = gridEl.children[0].getBoundingClientRect();
+            const cellSize = cellRect.width;
+
+            // ドラッグ用のクローンを作成
+            const clone = document.createElement('div');
+            clone.className = 'drag-clone';
+            clone.style.gridTemplateColumns = `repeat(${shapeData.matrix[0].length}, ${cellSize}px)`;
+            clone.style.gap = '4px'; // グリッドのgapに合わせる
+
+            for (let r = 0; r < shapeData.matrix.length; r++) {
+                for (let c = 0; c < shapeData.matrix[r].length; c++) {
+                    const block = document.createElement('div');
+                    block.style.width = `${cellSize}px`;
+                    block.style.height = `${cellSize}px`;
+                    if (shapeData.matrix[r][c]) {
+                        block.className = `jewel ${shapeData.colorClass}`;
+                    } else {
+                        block.style.visibility = 'hidden';
+                    }
+                    clone.appendChild(block);
+                }
+            }
+
+            document.body.appendChild(clone);
+            originalElement.style.opacity = '0.2'; // トレイの元の要素を薄くする
+
+            // ドラッグ状態を保存
+            dragInfo = {
+                shape: shapeData,
+                index: shapeIndex,
+                clone: clone,
+                original: originalElement,
+                cellSize: cellSize
+            };
+
+            // 初期位置設定
+            moveClone(e);
+
+            // グローバルリスナーを追加
+            document.addEventListener('mousemove', handleDragMove);
+            document.addEventListener('mouseup', handleDragEnd);
+            document.addEventListener('touchmove', handleDragMove, { passive: false });
+            document.addEventListener('touchend', handleDragEnd);
+        }
+
+        function getPointerCoords(e) {
+            if (e.touches && e.touches.length > 0) {
+                return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            } else if (e.changedTouches && e.changedTouches.length > 0) {
+                return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+            }
+            return { x: e.clientX, y: e.clientY };
+        }
+
+        function moveClone(e) {
+            if (!dragInfo) return;
+            const coords = getPointerCoords(e);
+            dragInfo.clone.style.left = `${coords.x}px`;
+            dragInfo.clone.style.top = `${coords.y}px`;
+        }
+
+        function handleDragMove(e) {
+            if (!dragInfo) return;
+            e.preventDefault(); // タッチ時のスクロールをさらに防止
+            moveClone(e);
+
+            // 配置候補の計算
+            const targetPos = getTargetGridPosition();
+            clearHoverEffects();
+
+            if (targetPos) {
+                const { row, col } = targetPos;
+                if (canPlaceShape(dragInfo.shape, row, col)) {
+                    showHoverEffect(dragInfo.shape, row, col);
+                }
+            }
+        }
+
+        function handleDragEnd(e) {
+            if (!dragInfo) return;
+
+            document.removeEventListener('mousemove', handleDragMove);
+            document.removeEventListener('mouseup', handleDragEnd);
+            document.removeEventListener('touchmove', handleDragMove);
+            document.removeEventListener('touchend', handleDragEnd);
+
+            const targetPos = getTargetGridPosition();
+            let placed = false;
+
+            if (targetPos) {
+                const { row, col } = targetPos;
+                if (canPlaceShape(dragInfo.shape, row, col)) {
+                    placeShape(dragInfo.shape, row, col);
+                    placed = true;
+                }
+            }
+
+            // クリーンアップ
+            clearHoverEffects();
+            document.body.removeChild(dragInfo.clone);
+
+            if (placed) {
+                // トレイから削除
+                dragInfo.original.remove();
+                currentShapes[dragInfo.index] = null;
+                
+                // スコア更新
+                addScore(dragInfo.shape.matrix.flat().filter(v => v === 1).length * 10);
+                
+                // ライン消去判定
+                checkLines();
+
+                // 3つ使い切ったら補充
+                if (currentShapes.every(s => s === null)) {
+                    setTimeout(spawnShapes, 300);
+                } else {
+                    checkGameOver();
+                }
+            } else {
+                // 元に戻す
+                dragInfo.original.style.opacity = '1';
+            }
+
+            dragInfo = null;
+        }
+
+        // --- グリッド判定ロジック ---
+
+        function getTargetGridPosition() {
+            if (!dragInfo) return null;
+            
+            // クローンの左上座標を取得 (translate(-50%, -120%) されているのでgetBoundingClientRectを使用)
+            const cloneRect = dragInfo.clone.getBoundingClientRect();
+            const gridRect = gridEl.getBoundingClientRect();
+
+            // グリッドの相対座標 (少しマージンを考慮)
+            const relativeX = cloneRect.left - gridRect.left;
+            const relativeY = cloneRect.top - gridRect.top;
+
+            // セル幅＋ギャップを考慮して計算 (tailwindcssのgap-1は4px)
+            const gap = 4;
+            const totalCellWidth = dragInfo.cellSize + gap;
+
+            // 半マス分ずれていてもスナップするように四捨五入
+            const col = Math.round(relativeX / totalCellWidth);
+            const row = Math.round(relativeY / totalCellWidth);
+
+            // 完全にグリッド外なら無視
+            if (row < -2 || row > GRID_SIZE + 2 || col < -2 || col > GRID_SIZE + 2) {
+                return null;
+            }
+
+            return { row, col };
+        }
+
+        function canPlaceShape(shape, startRow, startCol) {
+            for (let r = 0; r < shape.matrix.length; r++) {
+                for (let c = 0; c < shape.matrix[r].length; c++) {
+                    if (shape.matrix[r][c] === 1) {
+                        const boardRow = startRow + r;
+                        const boardCol = startCol + c;
+                        
+                        // 範囲外チェック
+                        if (boardRow < 0 || boardRow >= GRID_SIZE || boardCol < 0 || boardCol >= GRID_SIZE) {
+                            return false;
+                        }
+                        // 衝突チェック
+                        if (board[boardRow][boardCol] !== null) {
+                            return false;
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        function clearHoverEffects() {
+            document.querySelectorAll('.grid-cell.hover-valid').forEach(cell => {
+                cell.classList.remove('hover-valid');
+            });
+        }
+
+        function showHoverEffect(shape, startRow, startCol) {
+            const cells = gridEl.children;
+            for (let r = 0; r < shape.matrix.length; r++) {
+                for (let c = 0; c < shape.matrix[r].length; c++) {
+                    if (shape.matrix[r][c] === 1) {
+                        const boardRow = startRow + r;
+                        const boardCol = startCol + c;
+                        if (boardRow >= 0 && boardRow < GRID_SIZE && boardCol >= 0 && boardCol < GRID_SIZE) {
+                            const index = boardRow * GRID_SIZE + boardCol;
+                            cells[index].classList.add('hover-valid');
+                        }
+                    }
+                }
+            }
+        }
+
+        function placeShape(shape, startRow, startCol) {
+            for (let r = 0; r < shape.matrix.length; r++) {
+                for (let c = 0; c < shape.matrix[r].length; c++) {
+                    if (shape.matrix[r][c] === 1) {
+                        board[startRow + r][startCol + c] = shape.colorClass;
+                    }
+                }
+            }
+            updateBoardView();
+        }
+
+        // --- ライン消去とスコア ---
+
+        function checkLines() {
+            let linesCleared = 0;
+            const rowsToClear = [];
+            const colsToClear = [];
+
+            // 行のチェック
+            for (let r = 0; r < GRID_SIZE; r++) {
+                if (board[r].every(cell => cell !== null)) {
+                    rowsToClear.push(r);
+                }
+            }
+
+            // 列のチェック
+            for (let c = 0; c < GRID_SIZE; c++) {
+                let isFull = true;
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    if (board[r][c] === null) {
+                        isFull = false;
+                        break;
+                    }
+                }
+                if (isFull) colsToClear.push(c);
+            }
+
+            linesCleared = rowsToClear.length + colsToClear.length;
+
+            if (linesCleared > 0) {
+                // コンボ処理
+                comboCount++;
+                showCombo(comboCount);
+
+                // スコア計算 (基本1ライン100点 + 複数ラインボーナス + コンボボーナス)
+                const linePoints = linesCleared * 100 * linesCleared;
+                const comboPoints = comboCount > 1 ? comboCount * 50 : 0;
+                addScore(linePoints + comboPoints);
+
+                // 消去アニメーションの適用
+                const cells = gridEl.children;
+                
+                rowsToClear.forEach(r => {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        const cell = cells[r * GRID_SIZE + c];
+                        if(cell.firstChild) cell.firstChild.classList.add('clearing');
+                    }
+                });
+
+                colsToClear.forEach(c => {
+                    for (let r = 0; r < GRID_SIZE; r++) {
+                        const cell = cells[r * GRID_SIZE + c];
+                        if(cell.firstChild) cell.firstChild.classList.add('clearing');
+                    }
+                });
+
+                // アニメーション完了後に状態を更新
+                setTimeout(() => {
+                    rowsToClear.forEach(r => {
+                        for (let c = 0; c < GRID_SIZE; c++) board[r][c] = null;
+                    });
+                    colsToClear.forEach(c => {
+                        for (let r = 0; r < GRID_SIZE; r++) board[r][c] = null;
+                    });
+                    updateBoardView();
+                }, 300);
+
+            } else {
+                // ラインが消えなかったらコンボリセット
+                comboCount = 0;
+            }
+        }
+
+        function showCombo(count) {
+            if (count < 2) return;
+            comboDisplay.textContent = `${count} コンボ!`;
+            comboDisplay.classList.add('combo-anim');
+            
+            // 色の変化
+            const colors = ['#ffd700', '#ff4d4d', '#4d94ff', '#d24dff'];
+            comboDisplay.style.color = colors[Math.min(count - 2, colors.length - 1)];
+
+            setTimeout(() => {
+                comboDisplay.classList.remove('combo-anim');
+            }, 800);
+        }
+
+        function addScore(points) {
+            score += points;
+            animateValue(scoreEl, parseInt(scoreEl.textContent), score, 300);
+            
+            if (score > highScore) {
+                highScore = score;
+                animateValue(highScoreEl, parseInt(highScoreEl.textContent), highScore, 300);
+            }
+        }
+
+        // スコアのカウントアップアニメーション
+        function animateValue(obj, start, end, duration) {
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                obj.innerHTML = Math.floor(progress * (end - start) + start);
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                }
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        // --- ゲームオーバー判定 ---
+
+        function checkGameOver() {
+            let canPlaceAny = false;
+            
+            // トレイに残っている全てのシェイプについて
+            for (const shape of currentShapes) {
+                if (!shape) continue;
+                
+                // ボード上の全てのセルを始点として試す
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        if (canPlaceShape(shape, r, c)) {
+                            canPlaceAny = true;
+                            break;
+                        }
+                    }
+                    if (canPlaceAny) break;
+                }
+                if (canPlaceAny) break;
+            }
+
+            if (!canPlaceAny && currentShapes.some(s => s !== null)) {
+                // 少し遅延を入れてゲームオーバー表示
+                setTimeout(() => {
+                    finalScoreEl.textContent = score;
+                    gameOverModal.classList.remove('hidden');
+                }, 500);
+            }
+        }
+
+        function resetGame() {
+            score = 0;
+            comboCount = 0;
+            scoreEl.textContent = '0';
+            board = Array(GRID_SIZE).fill().map(() => Array(GRID_SIZE).fill(null));
+            gameOverModal.classList.add('hidden');
+            
+            updateBoardView();
+            spawnShapes();
+        }
+
+        // --- アプリ起動 ---
+        window.onload = () => {
+            initGrid();
+            resetGame();
+        };
+
+    </script>
+</body>
+</html>

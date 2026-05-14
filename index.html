@@ -1,703 +1,1381 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ジュエルブロックパズル</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap');
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>農業クラブ意見発表 ワークブック</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap');
+:root{
+  --soil:#3a2516;--soil-m:#6b4226;--soil-l:#a0714f;--soil-p:#f7f0ea;
+  --green:#2a5c24;--green-m:#4a8042;--green-p:#eaf3e8;--green-ln:#b2d4ae;
+  --blue:#1e4d7a;--blue-m:#3a72a8;--blue-p:#e8f0f8;--blue-ln:#a8c4dc;
+  --amber:#9a6a10;--amber-m:#c48a20;--amber-p:#fdf4e3;--amber-ln:#ddc080;
+  --red:#8a2020;--red-p:#fdf0f0;
+  --ink:#1c1c1c;--ink-m:#444;--ink-l:#777;
+  --rule:#d8d0c4;--bg:#faf8f4;--white:#fff;
+  --ai-bg:#0f1923;--ai-ac:#38bdf8;--ai-gr:#4ade80;
+  --radius:8px;--shadow:0 2px 12px rgba(0,0,0,.1);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{font-size:10pt;scroll-behavior:smooth;zoom:1.3;}
+body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--ink);line-height:1.8;padding-top:44px;padding-bottom:52px;}
 
-        body {
-            font-family: 'M PLUS Rounded 1c', sans-serif;
-            background: linear-gradient(135deg, #1a0b2e, #0d1b2a);
-            color: white;
-            touch-action: none; /* スクロール防止 */
-            overflow: hidden;
-        }
+/* ===== ログインオーバーレイ ===== */
+.login-overlay{
+  position:fixed;inset:0;z-index:9999;
+  background:linear-gradient(145deg,#0f1923 0%,#112211 50%,#0f1923 100%);
+  display:flex;align-items:center;justify-content:center;
+}
+.login-box{
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.15);
+  border-radius:16px;padding:36px 40px;width:380px;max-width:94vw;
+  box-shadow:0 24px 64px rgba(0,0,0,.6);
+}
+.ll-icon{font-size:28pt;display:block;text-align:center;margin-bottom:4px;}
+.ll-h2{font-family:'Noto Serif JP',serif;font-size:13pt;font-weight:700;color:white;text-align:center;line-height:1.4;margin-bottom:3px;}
+.ll-sub{font-size:7.5pt;color:rgba(255,255,255,.4);text-align:center;margin-bottom:20px;}
+.login-tabs{display:flex;margin-bottom:20px;border:1px solid rgba(255,255,255,.15);border-radius:6px;overflow:hidden;}
+.ltab{flex:1;padding:8px 0;font-size:9pt;font-weight:700;cursor:pointer;color:rgba(255,255,255,.45);background:transparent;border:none;transition:all .2s;font-family:'Noto Sans JP',sans-serif;}
+.ltab.active{background:rgba(56,189,248,.18);color:#38bdf8;}
+.lsec{display:none;}.lsec.active{display:block;}
+.l-lbl{font-size:7.5pt;color:rgba(255,255,255,.5);font-weight:700;letter-spacing:1px;margin-bottom:4px;}
+.l-sel,.l-inp{width:100%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:6px;color:white;padding:10px 12px;font-size:10pt;font-family:'Noto Sans JP',sans-serif;outline:none;margin-bottom:12px;}
+.l-sel{cursor:pointer;}
+.l-sel option{background:#1a2e1a;}
+.l-inp{letter-spacing:3px;}
+.l-inp::placeholder{color:rgba(255,255,255,.2);letter-spacing:0;}
+.l-inp:focus,.l-sel:focus{border-color:#38bdf8;}
+.l-btn{width:100%;padding:12px;border-radius:8px;font-size:10.5pt;font-weight:700;cursor:pointer;border:none;letter-spacing:1px;font-family:'Noto Sans JP',sans-serif;transition:all .2s;margin-bottom:6px;}
+.l-btn.stu{background:linear-gradient(135deg,#166534,#16a34a);color:white;}
+.l-btn.stu:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(22,163,74,.4);}
+.l-btn.tch{background:linear-gradient(135deg,#1e3a5f,#1d4ed8);color:white;}
+.l-btn.tch:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(29,78,216,.4);}
+.l-err{background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.3);border-radius:5px;padding:7px 12px;color:#fca5a5;font-size:8.5pt;margin-bottom:10px;display:none;}
+.l-note{font-size:7.5pt;color:rgba(255,255,255,.3);margin-top:10px;line-height:1.7;text-align:center;}
 
-        /* 宝石ブロックのスタイル */
-        .jewel {
-            border-radius: 6px;
-            box-shadow: 
-                inset 0 0 10px rgba(255,255,255,0.4), 
-                inset 2px 2px 4px rgba(255,255,255,0.7), 
-                inset -2px -2px 6px rgba(0,0,0,0.6), 
-                0 3px 5px rgba(0,0,0,0.5);
-            border: 1px solid rgba(255,255,255,0.2);
-            position: relative;
-        }
+/* ===== ナビバー ===== */
+.nav-bar{position:fixed;top:0;left:0;right:0;z-index:200;background:var(--soil);display:flex;align-items:center;padding:0 12px;height:44px;box-shadow:0 2px 8px rgba(0,0,0,.35);}
+.nav-title{font-family:'Noto Serif JP',serif;font-size:9.5pt;font-weight:700;color:white;margin-right:12px;white-space:nowrap;flex-shrink:0;}
+.nav-tabs{display:flex;overflow-x:auto;gap:0;-webkit-overflow-scrolling:touch;}
+.nav-tabs::-webkit-scrollbar{display:none;}
+.nav-tab{padding:0 11px;height:44px;display:flex;align-items:center;font-size:8pt;color:rgba(255,255,255,.55);cursor:pointer;border-bottom:3px solid transparent;border-top:3px solid transparent;white-space:nowrap;transition:all .2s;user-select:none;}
+.nav-tab:hover{color:white;}
+.nav-tab.active{color:white;border-bottom-color:#f0c878;}
+.nav-tab.ai-t{color:#7dd3fc;}
+.nav-tab.ai-t.active{border-bottom-color:#38bdf8;color:#38bdf8;}
+.nav-tab.te-t{color:#93c5fd;}
+.nav-tab.te-t.active{border-bottom-color:#60a5fa;color:#60a5fa;}
+.nav-tab.hidden{display:none;}
 
-        .jewel::after {
-            content: '';
-            position: absolute;
-            top: 10%;
-            left: 10%;
-            width: 30%;
-            height: 30%;
-            background: linear-gradient(135deg, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 100%);
-            border-radius: 50%;
-            pointer-events: none;
-        }
+/* ===== セーブバー ===== */
+.save-bar{position:fixed;bottom:0;left:0;right:0;z-index:500;background:rgba(10,18,28,.96);border-top:1px solid rgba(255,255,255,.1);display:flex;align-items:center;gap:8px;padding:6px 14px;backdrop-filter:blur(8px);}
+.s-badge{background:rgba(56,189,248,.15);border:1px solid rgba(56,189,248,.3);color:#38bdf8;border-radius:20px;padding:3px 10px;font-size:7.5pt;font-weight:700;white-space:nowrap;flex-shrink:0;}
+.s-btn{padding:5px 11px;border-radius:5px;font-size:8pt;font-weight:700;cursor:pointer;border:1.5px solid;transition:all .2s;display:flex;align-items:center;gap:4px;font-family:'Noto Sans JP',sans-serif;background:transparent;white-space:nowrap;}
+.s-btn.save{border-color:rgba(74,222,128,.4);color:#4ade80;}
+.s-btn.save:hover{background:rgba(74,222,128,.15);}
+.s-btn.print{border-color:rgba(251,191,36,.4);color:#fbbf24;}
+.s-btn.print:hover{background:rgba(251,191,36,.1);}
+.s-btn.out{border-color:rgba(255,255,255,.12);color:rgba(255,255,255,.4);margin-left:auto;}
+.s-btn.out:hover{color:rgba(255,255,255,.7);border-color:rgba(255,255,255,.25);}
+.s-stat{font-size:7.5pt;color:rgba(255,255,255,.35);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.s-stat.ok{color:#4ade80;}
 
-        /* 各色の定義 */
-        .jewel-red { background: linear-gradient(135deg, #ff4d4d, #b30000); }
-        .jewel-blue { background: linear-gradient(135deg, #4d94ff, #0033cc); }
-        .jewel-green { background: linear-gradient(135deg, #4dff88, #009933); }
-        .jewel-yellow { background: linear-gradient(135deg, #ffff4d, #cc9900); }
-        .jewel-purple { background: linear-gradient(135deg, #d24dff, #6600cc); }
-        .jewel-orange { background: linear-gradient(135deg, #ffa64d, #cc5200); }
-        .jewel-cyan { background: linear-gradient(135deg, #4dffff, #009999); }
+/* ===== ページ共通 ===== */
+.book{max-width:820px;margin:0 auto;}
+.page{display:none;padding:24px 16px 20px;}
+.page.active{display:block;}
 
-        /* グリッドのセル */
-        .grid-cell {
-            background-color: rgba(255, 255, 255, 0.05);
-            border-radius: 6px;
-            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
-            border: 1px solid rgba(255,255,255,0.03);
-            transition: background-color 0.1s;
-        }
+/* ===== セクション・カード ===== */
+.sec-head{font-family:'Noto Serif JP',serif;font-size:12.5pt;font-weight:700;color:var(--soil);border-left:4px solid var(--soil-m);padding-left:10px;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.sec-icon{font-size:14pt;}
+.card{background:var(--white);border:1px solid var(--rule);border-radius:var(--radius);padding:18px;margin-bottom:14px;box-shadow:var(--shadow);}
+.card-green{border-left:4px solid var(--green-m);}
+.card-blue{border-left:4px solid var(--blue-m);}
+.card-amber{border-left:4px solid var(--amber-m);}
+.card-red{border-left:4px solid var(--red);}
+.card-soil{border-left:4px solid var(--soil-m);}
+.card-title{font-family:'Noto Serif JP',serif;font-size:10.5pt;font-weight:700;color:var(--ink);margin-bottom:6px;display:flex;align-items:center;gap:6px;}
+.card-desc{font-size:8.5pt;color:var(--ink-l);margin-bottom:10px;line-height:1.6;}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:7.5pt;font-weight:700;margin-right:4px;margin-bottom:4px;}
+.badge-green{background:var(--green-p);color:var(--green);border:1px solid var(--green-ln);}
+.badge-blue{background:var(--blue-p);color:var(--blue);border:1px solid var(--blue-ln);}
+.badge-amber{background:var(--amber-p);color:var(--amber);border:1px solid var(--amber-ln);}
+.badge-soil{background:var(--soil-p);color:var(--soil);border:1px solid #c9b8a8;}
 
-        .grid-cell.hover-valid {
-            background-color: rgba(255, 255, 255, 0.3);
-            box-shadow: 0 0 10px rgba(255,255,255,0.5);
-        }
+/* ===== フォーム要素 ===== */
+label.f-lbl{display:block;font-size:8pt;font-weight:700;color:var(--ink-m);letter-spacing:.5px;margin-bottom:4px;}
+.hint{font-size:7.5pt;color:var(--ink-l);margin-bottom:6px;line-height:1.5;}
+textarea.f-ta,input.f-inp,select.f-sel{width:100%;border:1.5px solid var(--rule);border-radius:6px;padding:9px 12px;font-family:'Noto Sans JP',sans-serif;font-size:9.5pt;color:var(--ink);background:var(--bg);line-height:1.7;outline:none;transition:border-color .2s;}
+textarea.f-ta{resize:vertical;min-height:80px;}
+textarea.f-ta:focus,input.f-inp:focus,select.f-sel:focus{border-color:var(--green-m);box-shadow:0 0 0 3px rgba(74,128,66,.1);}
+.char-count{text-align:right;font-size:7.5pt;color:var(--ink-l);margin-top:3px;}
+.char-count.over{color:var(--red);}
+.char-count.near{color:var(--amber-m);}
+.f-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px;}
+.f-row.tri{grid-template-columns:1fr 1fr 1fr;}
+.f-group{margin-bottom:12px;}
 
-        /* トレイ内のシェイプ */
-        .tray-shape-container {
-            display: grid;
-            gap: 2px;
-            transform: scale(0.6);
-            transform-origin: center;
-            transition: transform 0.2s, opacity 0.2s;
-            cursor: pointer;
-        }
+/* ===== ラジオ・チェック ===== */
+.radio-group{display:flex;gap:8px;flex-wrap:wrap;}
+.r-card{flex:1;min-width:140px;border:2px solid var(--rule);border-radius:8px;padding:12px;cursor:pointer;transition:all .2s;}
+.r-card:hover{border-color:var(--green-ln);}
+.r-card.selected{border-color:var(--green-m);background:var(--green-p);}
+.r-card input{display:none;}
+.r-card-icon{font-size:16pt;display:block;margin-bottom:4px;}
+.r-card-title{font-size:9pt;font-weight:700;color:var(--ink);margin-bottom:2px;}
+.r-card-desc{font-size:7.5pt;color:var(--ink-l);line-height:1.5;}
 
-        .tray-shape-container:active {
-            transform: scale(0.55);
-        }
+/* ===== 進捗 ===== */
+.progress-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:16px;}
+.prog-item{background:var(--white);border:1px solid var(--rule);border-radius:8px;padding:12px;text-align:center;cursor:pointer;transition:all .2s;}
+.prog-item:hover{border-color:var(--green-ln);transform:translateY(-1px);}
+.prog-item.done{border-color:var(--green-m);background:var(--green-p);}
+.prog-icon{font-size:16pt;display:block;margin-bottom:4px;}
+.prog-name{font-size:7.5pt;font-weight:700;color:var(--ink-m);}
+.prog-bar-wrap{height:4px;background:var(--rule);border-radius:4px;margin-top:6px;overflow:hidden;}
+.prog-bar-fill{height:100%;background:linear-gradient(90deg,var(--green),var(--green-m));border-radius:4px;transition:width .5s ease;}
 
-        /* ドラッグ中のクローン */
-        .drag-clone {
-            position: absolute;
-            pointer-events: none;
-            z-index: 1000;
-            display: grid;
-            gap: 2px;
-            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.5));
-            /* 指で隠れないように上にずらす */
-            transform: translate(-50%, -120%); 
-        }
+/* ===== 原稿ワーク ===== */
+.script-wrap{position:relative;}
+.wc-display{background:var(--soil-p);border:1px solid #c9b8a8;border-radius:6px;padding:8px 14px;margin-bottom:12px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.wc-num{font-family:'Noto Serif JP',serif;font-size:14pt;font-weight:700;color:var(--soil);}
+.wc-label{font-size:8pt;color:var(--soil-m);}
+.wc-time{font-size:8pt;color:var(--soil-m);margin-left:auto;}
+.script-section{margin-bottom:16px;border:1px solid var(--rule);border-radius:8px;overflow:hidden;}
+.script-sec-head{background:var(--soil-p);padding:10px 14px;display:flex;align-items:center;gap:8px;}
+.script-sec-label{font-size:9pt;font-weight:700;color:var(--soil);}
+.script-sec-guide{font-size:7.5pt;color:var(--soil-m);margin-left:auto;}
+.script-sec-body{padding:12px;}
 
-        /* アニメーション */
-        @keyframes clearLine {
-            0% { transform: scale(1); opacity: 1; filter: brightness(1); }
-            50% { transform: scale(1.2); opacity: 0.8; filter: brightness(2); }
-            100% { transform: scale(0); opacity: 0; }
-        }
+/* ===== AI パネル ===== */
+.ai-wrap{background:var(--ai-bg);border-radius:10px;padding:20px;color:white;}
+.ai-header{display:flex;align-items:center;gap:10px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.1);}
+.ai-pulse{width:10px;height:10px;border-radius:50%;background:var(--ai-ac);box-shadow:0 0 8px var(--ai-ac);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.6;transform:scale(.9);}}
+.ai-title{font-size:10pt;font-weight:700;color:var(--ai-ac);letter-spacing:.5px;}
+.ai-desc{font-size:7.5pt;color:rgba(255,255,255,.4);}
+.ai-quick-btns{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
+.ai-qbtn{padding:6px 12px;border-radius:20px;font-size:8pt;cursor:pointer;border:1px solid rgba(56,189,248,.3);color:rgba(56,189,248,.9);background:rgba(56,189,248,.07);font-family:'Noto Sans JP',sans-serif;transition:all .2s;}
+.ai-qbtn:hover{background:rgba(56,189,248,.18);border-color:var(--ai-ac);}
+.ai-input-wrap{display:flex;gap:8px;margin-bottom:14px;}
+.ai-inp{flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:6px;color:white;padding:9px 12px;font-family:'Noto Sans JP',sans-serif;font-size:9.5pt;outline:none;}
+.ai-inp:focus{border-color:var(--ai-ac);}
+.ai-inp::placeholder{color:rgba(255,255,255,.25);}
+.ai-send{padding:9px 16px;border-radius:6px;font-size:9pt;font-weight:700;cursor:pointer;border:none;background:linear-gradient(135deg,#0e7490,#0284c7);color:white;font-family:'Noto Sans JP',sans-serif;transition:all .2s;white-space:nowrap;}
+.ai-send:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(14,116,144,.4);}
+.ai-send:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+.ai-response{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:14px;min-height:100px;}
+.ai-response.thinking{border-color:rgba(56,189,248,.3);}
+.ai-resp-label{font-size:7.5pt;letter-spacing:2px;color:rgba(56,189,248,.7);text-transform:uppercase;margin-bottom:8px;}
+.ai-resp-text{font-size:9.5pt;color:rgba(255,255,255,.85);line-height:1.8;white-space:pre-wrap;}
+.ai-thinking-dots span{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ai-ac);margin:0 2px;animation:dot-bounce .8s infinite;}
+.ai-thinking-dots span:nth-child(2){animation-delay:.15s;}
+.ai-thinking-dots span:nth-child(3){animation-delay:.3s;}
+@keyframes dot-bounce{0%,60%,100%{transform:translateY(0);}30%{transform:translateY(-8px);}}
+.ai-resp-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+.ai-act-btn{padding:6px 12px;border-radius:5px;font-size:8pt;cursor:pointer;font-family:'Noto Sans JP',sans-serif;border:1px solid;transition:all .2s;}
+.ai-act-btn.copy{border-color:rgba(74,222,128,.4);color:#4ade80;background:rgba(74,222,128,.07);}
+.ai-act-btn.copy:hover{background:rgba(74,222,128,.18);}
+.ai-act-btn.use{border-color:rgba(251,191,36,.4);color:#fbbf24;background:rgba(251,191,36,.07);}
+.ai-act-btn.use:hover{background:rgba(251,191,36,.15);}
+.ai-placeholder{text-align:center;padding:30px;color:rgba(255,255,255,.2);font-size:9pt;}
 
-        .clearing {
-            animation: clearLine 0.3s forwards ease-in-out;
-        }
-        
-        @keyframes popIn {
-            0% { transform: scale(0.5); opacity: 0; }
-            100% { transform: scale(1); opacity: 1; }
-        }
+/* ===== 先生パネル ===== */
+.teacher-wrap{background:var(--blue-p);border:2px solid var(--blue-ln);border-radius:10px;padding:18px;}
+.teacher-header{display:flex;align-items:center;gap:10px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--blue-ln);}
+.te-title{font-family:'Noto Serif JP',serif;font-size:11pt;font-weight:700;color:var(--blue);}
+.student-list{display:flex;flex-direction:column;gap:8px;}
+.stu-card{background:white;border:1px solid var(--blue-ln);border-radius:8px;padding:12px;cursor:pointer;transition:all .2s;}
+.stu-card:hover{border-color:var(--blue-m);box-shadow:0 2px 8px rgba(30,77,122,.1);}
+.stu-card.active-card{border-color:var(--blue);border-width:2px;}
+.stu-card-top{display:flex;align-items:center;gap:10px;}
+.stu-icon{font-size:14pt;}
+.stu-name{font-size:9.5pt;font-weight:700;color:var(--blue);flex:1;}
+.stu-status{padding:2px 8px;border-radius:12px;font-size:7.5pt;font-weight:700;}
+.stu-status.draft{background:#f0f4f8;color:#64748b;}
+.stu-status.done{background:var(--green-p);color:var(--green);}
+.stu-status.reviewed{background:var(--blue-p);color:var(--blue);}
+.stu-progress-bar{height:4px;background:var(--rule);border-radius:4px;margin-top:8px;overflow:hidden;}
+.stu-progress-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--blue-m));border-radius:4px;}
+.stu-detail{display:none;padding-top:12px;margin-top:12px;border-top:1px solid var(--blue-ln);}
+.stu-detail.open{display:block;}
+.detail-section{background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:12px;margin-bottom:8px;}
+.detail-sec-title{font-size:8pt;font-weight:700;color:var(--ink-m);margin-bottom:6px;display:flex;align-items:center;gap:4px;}
+.detail-text{font-size:9pt;color:var(--ink);line-height:1.7;white-space:pre-wrap;}
+.te-comment-area{margin-top:12px;}
+.te-comment-inp{width:100%;border:1.5px solid var(--blue-ln);border-radius:6px;padding:8px 12px;font-family:'Noto Sans JP',sans-serif;font-size:9pt;color:var(--ink);resize:vertical;min-height:60px;background:white;outline:none;}
+.te-comment-inp:focus{border-color:var(--blue-m);}
+.te-btn{padding:7px 14px;border-radius:5px;font-size:8.5pt;font-weight:700;cursor:pointer;border:none;font-family:'Noto Sans JP',sans-serif;transition:all .2s;margin-top:6px;margin-right:6px;}
+.te-btn.approve{background:linear-gradient(135deg,var(--green),var(--green-m));color:white;}
+.te-btn.approve:hover{transform:translateY(-1px);box-shadow:0 3px 10px rgba(42,92,36,.3);}
+.te-btn.comment{background:linear-gradient(135deg,var(--blue),var(--blue-m));color:white;}
+.te-btn.comment:hover{transform:translateY(-1px);box-shadow:0 3px 10px rgba(30,77,122,.3);}
 
-        .pop-in {
-            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-        }
+/* ===== ヒントボックス ===== */
+.hint-box{background:var(--amber-p);border:1px solid var(--amber-ln);border-radius:6px;padding:10px 14px;margin-bottom:12px;font-size:8.5pt;color:var(--amber);line-height:1.6;}
+.hint-box strong{font-weight:700;display:block;margin-bottom:3px;}
+.hint-box.green{background:var(--green-p);border-color:var(--green-ln);color:var(--green);}
+.hint-box.blue{background:var(--blue-p);border-color:var(--blue-ln);color:var(--blue);}
+.info-list{list-style:none;padding:0;}
+.info-list li{padding:4px 0;font-size:9pt;border-bottom:1px solid var(--rule);}
+.info-list li:last-child{border:none;}
+.info-list li::before{content:'▶ ';color:var(--green-m);font-size:7pt;}
 
-        .combo-text {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: 3rem;
-            font-weight: 800;
-            color: #ffd700;
-            text-shadow: 0 0 10px rgba(255,100,0,0.8), 2px 2px 0px #000;
-            pointer-events: none;
-            z-index: 50;
-            opacity: 0;
-            transition: opacity 0.3s, transform 0.3s;
-        }
+/* ===== ボタン ===== */
+.btn{padding:8px 18px;border-radius:6px;font-size:9pt;font-weight:700;cursor:pointer;border:none;font-family:'Noto Sans JP',sans-serif;transition:all .2s;}
+.btn-green{background:linear-gradient(135deg,var(--green),var(--green-m));color:white;}
+.btn-green:hover{transform:translateY(-1px);box-shadow:0 3px 12px rgba(42,92,36,.3);}
+.btn-outline{background:transparent;border:1.5px solid var(--rule);color:var(--ink-m);}
+.btn-outline:hover{border-color:var(--green-m);color:var(--green);}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;}
 
-        .combo-anim {
-            opacity: 1;
-            transform: translate(-50%, -100%) scale(1.2);
-        }
-    </style>
+/* ===== スコアカード ===== */
+.score-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px;}
+.score-card{background:white;border:1px solid var(--rule);border-radius:8px;padding:14px;text-align:center;}
+.score-num{font-family:'Noto Serif JP',serif;font-size:18pt;font-weight:700;color:var(--green);}
+.score-unit{font-size:8pt;color:var(--ink-l);}
+.score-label{font-size:8pt;color:var(--ink-m);margin-top:4px;}
+
+/* ===== 通知 ===== */
+.toast{position:fixed;top:54px;right:14px;z-index:800;background:rgba(10,18,28,.95);border:1px solid rgba(74,222,128,.3);color:#4ade80;padding:9px 16px;border-radius:8px;font-size:9pt;display:none;animation:fadeIn .3s ease;}
+.toast.show{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:translateY(0);}}
+
+/* ===== 印刷 ===== */
+@media print{
+  .nav-bar,.save-bar,.ai-wrap,.teacher-wrap,.btn-row,.no-print{display:none!important;}
+  body{padding:0!important;background:white!important;}
+  .page{display:block!important;page-break-after:always;}
+  .card{box-shadow:none!important;border:1px solid #ccc!important;}
+}
+
+/* ===== レスポンシブ ===== */
+@media(max-width:600px){
+  .f-row{grid-template-columns:1fr;}
+  .f-row.tri{grid-template-columns:1fr 1fr;}
+  .radio-group{flex-direction:column;}
+  .r-card{min-width:auto;}
+  .page{padding:16px 12px;}
+  .card{padding:14px;}
+  .progress-grid{grid-template-columns:repeat(3,1fr);}
+}
+</style>
 </head>
-<body class="flex items-center justify-center min-h-screen">
+<body>
 
-    <div class="w-full max-w-md p-4 relative flex flex-col h-screen md:h-auto md:max-h-[90vh]">
-        
-        <!-- ヘッダー (スコア) -->
-        <div class="flex justify-between items-center mb-6 bg-white/10 p-4 rounded-xl backdrop-blur-sm shadow-lg">
-            <div>
-                <div class="text-sm text-gray-300 font-bold">スコア</div>
-                <div id="scoreDisplay" class="text-3xl font-extrabold text-blue-300">0</div>
-            </div>
-            <div class="text-right">
-                <div class="text-sm text-gray-300 font-bold">ハイスコア</div>
-                <div id="highScoreDisplay" class="text-2xl font-extrabold text-yellow-300">0</div>
-            </div>
+<!-- ===== 通知 ===== -->
+<div class="toast" id="toast"></div>
+
+<!-- ===== ログインオーバーレイ ===== -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-box">
+    <span class="ll-icon">🌱</span>
+    <div class="ll-h2">農業クラブ<br>意見発表ワークブック</div>
+    <div class="ll-sub">日本学校農業クラブ連盟 意見発表大会対策</div>
+    <div class="login-tabs">
+      <button class="ltab active" onclick="switchLoginTab('stu')">生 徒</button>
+      <button class="ltab" onclick="switchLoginTab('tch')">先 生</button>
+    </div>
+    <!-- 生徒ログイン -->
+    <div class="lsec active" id="lsec-stu">
+      <div class="l-lbl">クラス</div>
+      <select class="l-sel" id="classSelect">
+        <option value="">選択してください</option>
+        <option>1年1組</option><option>1年2組</option><option>1年3組</option>
+        <option>2年1組</option><option>2年2組</option><option>2年3組</option>
+        <option>3年1組</option><option>3年2組</option><option>3年3組</option>
+      </select>
+      <div class="l-lbl">出席番号（2桁）</div>
+      <input class="l-inp" type="number" id="stuNum" placeholder="例: 05" min="1" max="50" style="letter-spacing:4px">
+      <div class="l-lbl">PINコード</div>
+      <input class="l-inp" type="password" id="stuPin" placeholder="••••" maxlength="6">
+      <div class="l-err" id="stuErr">クラス・番号・PINを確認してください</div>
+      <button class="l-btn stu" onclick="loginStudent()">ログイン →</button>
+    </div>
+    <!-- 先生ログイン -->
+    <div class="lsec" id="lsec-tch">
+      <div class="l-lbl">先生用PINコード</div>
+      <input class="l-inp" type="password" id="tchPin" placeholder="••••••" maxlength="8">
+      <div class="l-err" id="tchErr">PINコードが正しくありません</div>
+      <button class="l-btn tch" onclick="loginTeacher()">先生としてログイン →</button>
+    </div>
+    <div class="l-note">生徒コード: 学年＋組＋番号（例: 1年1組1番 → 1101）／ 先生PIN: toyc</div>
+  </div>
+</div>
+
+<!-- ===== ナビバー ===== -->
+<nav class="nav-bar" id="navBar">
+  <div class="nav-title">🌾 意見発表</div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" data-page="home">🏠 ホーム</div>
+    <div class="nav-tab" data-page="theme">📌 テーマ</div>
+    <div class="nav-tab" data-page="analysis">🔍 現状分析</div>
+    <div class="nav-tab" data-page="opinion">💡 意見・提案</div>
+    <div class="nav-tab" data-page="script">✍️ 原稿</div>
+    <div class="nav-tab ai-t" data-page="ai">🤖 AI支援</div>
+    <div class="nav-tab te-t hidden" data-page="teacher" id="teacherTab">👨‍🏫 教師確認</div>
+  </div>
+</nav>
+
+<!-- ===== メインコンテンツ ===== -->
+<div class="book">
+
+<!-- ====== HOME ====== -->
+<div class="page active" id="pg-home">
+  <div class="sec-head"><span class="sec-icon">🏠</span>ホーム &amp; 進捗確認</div>
+
+  <div class="card card-soil">
+    <div class="card-title">👤 ようこそ！ <span id="userLabel" style="color:var(--green-m)">—</span></div>
+    <div class="card-desc">各セクションを順番に進めて、意見発表の原稿を完成させよう。すべて記入したらAI支援で原稿の仕上げもできます。</div>
+    <div class="score-row">
+      <div class="score-card">
+        <div class="score-num" id="scoreTotal">0</div>
+        <div class="score-unit">%</div>
+        <div class="score-label">全体の進捗</div>
+      </div>
+      <div class="score-card">
+        <div class="score-num" id="scoreWC">0</div>
+        <div class="score-unit">字</div>
+        <div class="score-label">原稿文字数</div>
+      </div>
+      <div class="score-card">
+        <div class="score-num" id="scoreTime">0</div>
+        <div class="score-unit">分</div>
+        <div class="score-label">予想発表時間</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-head"><span class="sec-icon">📋</span>セクション別進捗</div>
+  <div class="progress-grid" id="progressGrid">
+    <div class="prog-item" onclick="navTo('theme')"><span class="prog-icon">📌</span><div class="prog-name">テーマ選択</div><div class="prog-bar-wrap"><div class="prog-bar-fill" id="pbar-theme" style="width:0%"></div></div></div>
+    <div class="prog-item" onclick="navTo('analysis')"><span class="prog-icon">🔍</span><div class="prog-name">現状分析</div><div class="prog-bar-wrap"><div class="prog-bar-fill" id="pbar-analysis" style="width:0%"></div></div></div>
+    <div class="prog-item" onclick="navTo('opinion')"><span class="prog-icon">💡</span><div class="prog-name">意見・提案</div><div class="prog-bar-wrap"><div class="prog-bar-fill" id="pbar-opinion" style="width:0%"></div></div></div>
+    <div class="prog-item" onclick="navTo('script')"><span class="prog-icon">✍️</span><div class="prog-name">発表原稿</div><div class="prog-bar-wrap"><div class="prog-bar-fill" id="pbar-script" style="width:0%"></div></div></div>
+  </div>
+
+  <div class="sec-head"><span class="sec-icon">📖</span>意見発表のポイント</div>
+  <div class="card card-green">
+    <div class="card-title">🎯 発表の構成（5〜7分間）</div>
+    <div class="card-desc">効果的な意見発表は「導入→現状→問題→提案→結論」の5段構成で組み立てよう。</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px;">
+      <div style="background:var(--green-p);border:1px solid var(--green-ln);border-radius:6px;padding:10px;text-align:center;">
+        <div style="font-size:12pt">👋</div>
+        <div style="font-size:8pt;font-weight:700;color:var(--green)">① 導入</div>
+        <div style="font-size:7.5pt;color:var(--ink-l)">問題提起・<br>自己紹介</div>
+      </div>
+      <div style="background:var(--green-p);border:1px solid var(--green-ln);border-radius:6px;padding:10px;text-align:center;">
+        <div style="font-size:12pt">📊</div>
+        <div style="font-size:8pt;font-weight:700;color:var(--green)">② 現状</div>
+        <div style="font-size:7.5pt;color:var(--ink-l)">データ・<br>現状説明</div>
+      </div>
+      <div style="background:var(--amber-p);border:1px solid var(--amber-ln);border-radius:6px;padding:10px;text-align:center;">
+        <div style="font-size:12pt">❗</div>
+        <div style="font-size:8pt;font-weight:700;color:var(--amber)">③ 問題点</div>
+        <div style="font-size:7.5pt;color:var(--ink-l)">課題・<br>原因分析</div>
+      </div>
+      <div style="background:var(--blue-p);border:1px solid var(--blue-ln);border-radius:6px;padding:10px;text-align:center;">
+        <div style="font-size:12pt">💡</div>
+        <div style="font-size:8pt;font-weight:700;color:var(--blue)">④ 提案</div>
+        <div style="font-size:7.5pt;color:var(--ink-l)">解決策・<br>具体策3つ</div>
+      </div>
+      <div style="background:var(--soil-p);border:1px solid #c9b8a8;border-radius:6px;padding:10px;text-align:center;">
+        <div style="font-size:12pt">🏁</div>
+        <div style="font-size:8pt;font-weight:700;color:var(--soil)">⑤ 結論</div>
+        <div style="font-size:7.5pt;color:var(--ink-l)">まとめ・<br>抱負</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-amber">
+    <div class="card-title">⏱ 文字数・時間の目安</div>
+    <ul class="info-list">
+      <li><strong>5分発表</strong>：約1,000〜1,100字</li>
+      <li><strong>6分発表</strong>：約1,100〜1,300字</li>
+      <li><strong>7分発表</strong>：約1,300〜1,500字</li>
+      <li>1分あたり約200字が標準的なスピード</li>
+    </ul>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-green" onclick="navTo('theme')">テーマ選択へ進む →</button>
+  </div>
+</div>
+
+<!-- ====== THEME ====== -->
+<div class="page" id="pg-theme">
+  <div class="sec-head"><span class="sec-icon">📌</span>テーマ選択</div>
+
+  <div class="hint-box">
+    <strong>💡 テーマ選択のポイント</strong>
+    自分が実習や学習で関わったこと、地域の農業の実態、または将来の農業について、「自分の言葉で語れるテーマ」を選ぼう。
+  </div>
+
+  <div class="card card-green">
+    <div class="card-title">区分（カテゴリ）を選ぼう</div>
+    <div class="card-desc">日本学校農業クラブ連盟の区分にあわせて選択してください。</div>
+    <div class="radio-group" id="categoryGroup">
+      <label class="r-card" id="rc-1">
+        <input type="radio" name="category" value="区分Ⅰ">
+        <span class="r-card-icon">🌾</span>
+        <div class="r-card-title">区分Ⅰ</div>
+        <div class="r-card-desc">生産・流通・経営<br>農業の生産や経営に関するテーマ</div>
+      </label>
+      <label class="r-card" id="rc-2">
+        <input type="radio" name="category" value="区分Ⅱ">
+        <span class="r-card-icon">🌿</span>
+        <div class="r-card-title">区分Ⅱ</div>
+        <div class="r-card-desc">開発・保全・創造<br>環境・農地・地域に関するテーマ</div>
+      </label>
+      <label class="r-card" id="rc-3">
+        <input type="radio" name="category" value="区分Ⅲ">
+        <span class="r-card-icon">🍚</span>
+        <div class="r-card-title">区分Ⅲ</div>
+        <div class="r-card-desc">文化・生活<br>食育・食文化・農業教育に関するテーマ</div>
+      </label>
+    </div>
+  </div>
+
+  <div class="card card-soil" id="topicCard" style="display:none">
+    <div class="card-title">具体的なテーマを選ぼう</div>
+    <div class="f-group">
+      <label class="f-lbl">テーマ一覧</label>
+      <select class="f-sel" id="topicSelect">
+        <option value="">選択してください</option>
+      </select>
+    </div>
+    <div id="topicGuide" class="hint-box green" style="display:none"></div>
+  </div>
+
+  <div class="card card-amber">
+    <div class="card-title">このテーマを選んだ理由・動機</div>
+    <div class="card-desc">自分がこのテーマに関心を持ったきっかけや、農業実習・地域での体験など、具体的なエピソードを書こう。</div>
+    <div class="f-group">
+      <label class="f-lbl">選んだ理由（体験・きっかけ）</label>
+      <div class="hint">実習・見学・ニュースなど、自分の経験と結びつけて書こう（100〜200字程度）</div>
+      <textarea class="f-ta" id="whyChose" rows="4" placeholder="例：農業実習でトマトを栽培した際に..."></textarea>
+      <div class="char-count" id="cc-whyChose">0 / 200字</div>
+    </div>
+    <div class="f-group">
+      <label class="f-lbl">このテーマで伝えたいこと（主なメッセージ）</label>
+      <input class="f-inp" id="mainMessage" type="text" placeholder="例：スマート農業の普及で担い手不足を解消できる">
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-green" onclick="saveAndGo('analysis')">現状分析へ進む →</button>
+    <button class="btn btn-outline" onclick="navTo('home')">← ホームへ</button>
+  </div>
+</div>
+
+<!-- ====== ANALYSIS ====== -->
+<div class="page" id="pg-analysis">
+  <div class="sec-head"><span class="sec-icon">🔍</span>現状分析</div>
+
+  <div class="hint-box">
+    <strong>💡 現状分析のポイント</strong>
+    数字（統計・データ）を活用して客観的に現状を説明しよう。農林水産省の白書や地方の統計資料を参考にすると説得力が増す。
+  </div>
+
+  <div class="card card-green">
+    <div class="card-title">① 現在の状況</div>
+    <div class="card-desc">テーマに関する「今の状況」を具体的に説明しよう。</div>
+    <div class="f-group">
+      <label class="f-lbl">現状の説明</label>
+      <div class="hint">「〜という現状があります」「現在、〜が課題となっています」など（150〜300字）</div>
+      <textarea class="f-ta" id="situation" rows="5" placeholder="例：日本の農業就業人口は2022年で約122万人と、10年前と比較して約4割減少しています。特に65歳以上の割合が70%を超えており..."></textarea>
+      <div class="char-count" id="cc-situation">0 / 300字</div>
+    </div>
+  </div>
+
+  <div class="card card-blue">
+    <div class="card-title">② データ・統計</div>
+    <div class="card-desc">発表に使う具体的な数字・データをまとめよう。</div>
+    <div id="dataEntries">
+      <div class="data-entry f-group" style="background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:10px;margin-bottom:8px;">
+        <div class="f-row">
+          <div>
+            <label class="f-lbl">データ内容</label>
+            <input class="f-inp" type="text" data-field="dataCont1" placeholder="例：農業就業人口 約122万人">
+          </div>
+          <div>
+            <label class="f-lbl">出典・資料</label>
+            <input class="f-inp" type="text" data-field="dataSrc1" placeholder="例：農林水産省 農業構造動態調査2022">
+          </div>
         </div>
-
-        <!-- コンボ表示用 -->
-        <div id="comboDisplay" class="combo-text">コンボ!</div>
-
-        <!-- ゲームボード -->
-        <div id="boardContainer" class="bg-black/40 p-2 rounded-xl backdrop-blur-md shadow-2xl relative">
-            <div id="grid" class="grid grid-cols-8 grid-rows-8 gap-1 aspect-square w-full">
-                <!-- セルはJSで生成 -->
-            </div>
+      </div>
+      <div class="data-entry f-group" style="background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:10px;margin-bottom:8px;">
+        <div class="f-row">
+          <div>
+            <label class="f-lbl">データ内容</label>
+            <input class="f-inp" type="text" data-field="dataCont2" placeholder="例：耕作放棄地面積 約42万ha">
+          </div>
+          <div>
+            <label class="f-lbl">出典・資料</label>
+            <input class="f-inp" type="text" data-field="dataSrc2" placeholder="例：農林業センサス2020">
+          </div>
         </div>
-
-        <!-- シェイプトレイ (3つのブロック) -->
-        <div class="flex-1 flex justify-center items-center mt-6">
-            <div id="tray" class="flex justify-around items-center w-full h-32 bg-white/5 rounded-xl p-2 shadow-inner">
-                <!-- シェイプはJSで生成 -->
-            </div>
+      </div>
+      <div class="data-entry f-group" style="background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:10px;">
+        <div class="f-row">
+          <div>
+            <label class="f-lbl">データ内容</label>
+            <input class="f-inp" type="text" data-field="dataCont3" placeholder="例：食料自給率 38%（カロリーベース）">
+          </div>
+          <div>
+            <label class="f-lbl">出典・資料</label>
+            <input class="f-inp" type="text" data-field="dataSrc3" placeholder="例：農林水産省 食料需給表2022">
+          </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-amber">
+    <div class="card-title">③ 問題点の特定</div>
+    <div class="card-desc">現状から見えてくる具体的な問題点を整理しよう。</div>
+    <div class="f-group">
+      <label class="f-lbl">主な問題点</label>
+      <div class="hint">「この状況の問題点は〜です」「〜が課題となっています」（150〜250字）</div>
+      <textarea class="f-ta" id="problems" rows="4" placeholder="例：農業の担い手不足が進む中、農業生産の効率低下や耕作放棄地の増加が深刻な問題となっています..."></textarea>
+      <div class="char-count" id="cc-problems">0 / 250字</div>
+    </div>
+  </div>
+
+  <div class="card card-red">
+    <div class="card-title">④ 原因の分析</div>
+    <div class="card-desc">問題の根本的な原因を考えよう。</div>
+    <div class="f-group">
+      <label class="f-lbl">問題の主な原因</label>
+      <div class="hint">なぜその問題が起きているのか、複数の要因を挙げよう（150〜250字）</div>
+      <textarea class="f-ta" id="causes" rows="4" placeholder="例：農業の所得水準の低さ、農業の重労働なイメージ、農業を学ぶ機会の少なさ、都市への人口集中などが複合的な原因として挙げられます..."></textarea>
+      <div class="char-count" id="cc-causes">0 / 250字</div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-green" onclick="saveAndGo('opinion')">意見・提案へ進む →</button>
+    <button class="btn btn-outline" onclick="navTo('theme')">← テーマへ</button>
+  </div>
+</div>
+
+<!-- ====== OPINION ====== -->
+<div class="page" id="pg-opinion">
+  <div class="sec-head"><span class="sec-icon">💡</span>意見・提案</div>
+
+  <div class="hint-box">
+    <strong>💡 意見・提案のポイント</strong>
+    「私は〜すべきだと考えます」という主張を明確に。提案は3つを具体的に述べよう。実現可能なものや、学校でできることも入れると効果的。
+  </div>
+
+  <div class="card card-green">
+    <div class="card-title">① 私の主な主張・意見</div>
+    <div class="f-group">
+      <label class="f-lbl">メインの主張（結論から先に言う）</label>
+      <div class="hint">「私は〜という意見を持っています」（80〜150字）</div>
+      <textarea class="f-ta" id="stance" rows="3" placeholder="例：私はスマート農業技術の積極的な導入と農業教育の充実により、若者の農業参入を促進し、担い手不足を解消できると考えます。"></textarea>
+      <div class="char-count" id="cc-stance">0 / 150字</div>
+    </div>
+  </div>
+
+  <div class="card card-blue">
+    <div class="card-title">② 具体的な提案（3つ）</div>
+    <div class="card-desc">「第一に〜、第二に〜、第三に〜」の形で3つの具体的な解決策を書こう。</div>
+    <div class="f-group">
+      <label class="f-lbl">提案① — 最も重要な対策</label>
+      <textarea class="f-ta" id="proposal1" rows="3" placeholder="例：スマート農業技術（AIやドローン）の導入支援を拡充し、農業の作業負担を軽減する。特に若者が取り組みやすいデジタル農業環境を整備する。"></textarea>
+      <div class="char-count" id="cc-proposal1">0 / 200字</div>
+    </div>
+    <div class="f-group">
+      <label class="f-lbl">提案② — 第二の対策</label>
+      <textarea class="f-ta" id="proposal2" rows="3" placeholder="例：農業の収益性向上のため、6次産業化や農産物のブランド化を推進し、農業経営の安定化を図る。"></textarea>
+      <div class="char-count" id="cc-proposal2">0 / 200字</div>
+    </div>
+    <div class="f-group">
+      <label class="f-lbl">提案③ — 第三の対策</label>
+      <textarea class="f-ta" id="proposal3" rows="3" placeholder="例：学校農業教育の充実と農業インターンシップの拡大により、若者が農業の魅力に触れる機会を増やす。"></textarea>
+      <div class="char-count" id="cc-proposal3">0 / 200字</div>
+    </div>
+  </div>
+
+  <div class="card card-amber">
+    <div class="card-title">③ 期待される効果・学校での取り組み</div>
+    <div class="f-row">
+      <div class="f-group">
+        <label class="f-lbl">期待される効果</label>
+        <textarea class="f-ta" id="expected" rows="3" placeholder="例：これらの取り組みにより、農業の担い手が増加し、食料自給率の向上や農村の活性化につながると期待できます。"></textarea>
+        <div class="char-count" id="cc-expected">0 / 200字</div>
+      </div>
+      <div class="f-group">
+        <label class="f-lbl">私たち（学校）の取り組み</label>
+        <textarea class="f-ta" id="schoolRole" rows="3" placeholder="例：私の学校では〇〇の実習を通じて、すでにスマート農業の一部を実践しており..."></textarea>
+        <div class="char-count" id="cc-schoolRole">0 / 200字</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-green" onclick="saveAndGo('script')">原稿作成へ進む →</button>
+    <button class="btn btn-outline" onclick="navTo('analysis')">← 現状分析へ</button>
+  </div>
+</div>
+
+<!-- ====== SCRIPT ====== -->
+<div class="page" id="pg-script">
+  <div class="sec-head"><span class="sec-icon">✍️</span>発表原稿作成</div>
+
+  <div class="wc-display">
+    <div><div class="wc-num" id="totalWC">0</div><div class="wc-label">総文字数</div></div>
+    <div><div class="wc-num" id="totalMin">0.0</div><div class="wc-label">予想時間（分）</div></div>
+    <div class="wc-time">目安：5〜7分（1,000〜1,500字）</div>
+  </div>
+
+  <div class="hint-box">
+    <strong>💡 原稿作成のヒント</strong>
+    前のページで入力した内容を参考にしながら、自分の言葉でつなげて書こう。「です・ます調」で統一し、一文を短くするとわかりやすい。AI支援タブで下書きを生成することもできます。
+  </div>
+
+  <div class="script-section">
+    <div class="script-sec-head">
+      <span style="font-size:12pt">👋</span>
+      <span class="script-sec-label">① 導入（問題提起・自己紹介）</span>
+      <span class="script-sec-guide">目安：150〜200字</span>
+    </div>
+    <div class="script-sec-body">
+      <div class="hint">聴衆の注意を引く問いかけや驚きのデータから始めよう。自己紹介とテーマの宣言も忘れずに。</div>
+      <textarea class="f-ta" id="s-intro" rows="5" placeholder="例：みなさんは、日本の農業就業人口が過去10年で4割以上減少していることをご存知でしょうか。私は〇〇高校農業科〇年の〇〇です。本日は「農業の担い手不足の解消」について意見を述べさせていただきます。"></textarea>
+      <div class="char-count" id="cc-s-intro">0 / 200字</div>
+    </div>
+  </div>
+
+  <div class="script-section">
+    <div class="script-sec-head">
+      <span style="font-size:12pt">📊</span>
+      <span class="script-sec-label">② 現状・問題点（本文前半）</span>
+      <span class="script-sec-guide">目安：300〜400字</span>
+    </div>
+    <div class="script-sec-body">
+      <div class="hint">データや統計を引用しながら現状を説明し、問題の深刻さを訴えよう。</div>
+      <textarea class="f-ta" id="s-body1" rows="7" placeholder="例：農林水産省のデータによると、2022年の農業就業人口は約122万人で...この状況が続けば...という深刻な問題が生じます。"></textarea>
+      <div class="char-count" id="cc-s-body1">0 / 400字</div>
+    </div>
+  </div>
+
+  <div class="script-section">
+    <div class="script-sec-head">
+      <span style="font-size:12pt">💡</span>
+      <span class="script-sec-label">③ 私の提案（本文後半）</span>
+      <span class="script-sec-guide">目安：400〜600字</span>
+    </div>
+    <div class="script-sec-body">
+      <div class="hint">「第一に〜、第二に〜、第三に〜」と3つの提案を具体的に述べよう。</div>
+      <textarea class="f-ta" id="s-body2" rows="10" placeholder="例：私はこの問題を解決するために、次の3つを提案します。第一に...第二に...第三に..."></textarea>
+      <div class="char-count" id="cc-s-body2">0 / 600字</div>
+    </div>
+  </div>
+
+  <div class="script-section">
+    <div class="script-sec-head">
+      <span style="font-size:12pt">🏁</span>
+      <span class="script-sec-label">④ 結論・まとめ</span>
+      <span class="script-sec-guide">目安：150〜200字</span>
+    </div>
+    <div class="script-sec-body">
+      <div class="hint">提案をまとめ、「農業を学ぶ私たちが〜」という抱負・決意で締めくくろう。</div>
+      <textarea class="f-ta" id="s-conclusion" rows="4" placeholder="例：以上の3つの取り組みを実現することで、農業の担い手が増加し、持続可能な農業の未来が開けると確信しています。農業を学ぶ私たちが率先して行動し、農業の可能性を社会に示していきたいと思います。ありがとうございました。"></textarea>
+      <div class="char-count" id="cc-s-conclusion">0 / 200字</div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-green" onclick="saveData()">💾 原稿を保存</button>
+    <button class="btn btn-outline" onclick="window.print()">🖨 印刷プレビュー</button>
+    <button class="btn btn-outline" onclick="navTo('ai')">🤖 AI支援で仕上げる</button>
+  </div>
+</div>
+
+<!-- ====== AI ====== -->
+<div class="page" id="pg-ai">
+  <div class="sec-head"><span class="sec-icon">🤖</span>AI支援</div>
+
+  <div class="hint-box blue">
+    <strong>💡 AI支援の使い方</strong>
+    テーマや分析・提案の内容を入力しておくと、AIが発表原稿の下書きを生成します。生成された文章をそのまま使わず、自分の言葉に直して使いましょう。
+  </div>
+
+  <div class="ai-wrap">
+    <div class="ai-header">
+      <div class="ai-pulse"></div>
+      <div>
+        <div class="ai-title">AI 農業ライティング支援</div>
+        <div class="ai-desc">意見発表の下書き作成・文章改善をお手伝いします</div>
+      </div>
     </div>
 
-    <!-- ゲームオーバーモーダル -->
-    <div id="gameOverModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center backdrop-blur-sm transition-opacity">
-        <div class="bg-gradient-to-b from-gray-800 to-gray-900 p-8 rounded-2xl shadow-2xl text-center max-w-sm w-[90%] border border-gray-700 pop-in">
-            <h2 class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-red-400 to-yellow-400 mb-2">ゲームオーバー</h2>
-            <p class="text-gray-300 mb-6">配置できるブロックがありません</p>
-            
-            <div class="bg-black/50 rounded-lg p-4 mb-6">
-                <div class="text-sm text-gray-400">最終スコア</div>
-                <div id="finalScore" class="text-4xl font-bold text-white">0</div>
-            </div>
-
-            <button onclick="resetGame()" class="w-full py-4 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-400 hover:to-purple-500 rounded-xl font-bold text-lg shadow-lg transform transition active:scale-95">
-                もう一度プレイ
-            </button>
-        </div>
+    <div class="ai-quick-btns">
+      <button class="ai-qbtn" onclick="quickAI('draft')">📝 原稿全体を生成</button>
+      <button class="ai-qbtn" onclick="quickAI('intro')">👋 導入部を書く</button>
+      <button class="ai-qbtn" onclick="quickAI('proposals')">💡 提案部を書く</button>
+      <button class="ai-qbtn" onclick="quickAI('conclusion')">🏁 結論を書く</button>
+      <button class="ai-qbtn" onclick="quickAI('improve')">✨ 文章を改善する</button>
+      <button class="ai-qbtn" onclick="quickAI('data')">📊 データを調べる</button>
     </div>
 
-    <script>
-        // --- 定数と設定 ---
-        const GRID_SIZE = 8;
-        let score = 0;
-        let highScore = 0;
-        let comboCount = 0;
-        let board = Array(GRID_SIZE).fill().map(() => Array(GRID_SIZE).fill(null));
-        let currentShapes = [];
-
-        // ブロックの色クラス
-        const COLORS = ['jewel-red', 'jewel-blue', 'jewel-green', 'jewel-yellow', 'jewel-purple', 'jewel-orange', 'jewel-cyan'];
-
-        // シェイプの定義 (1=ブロックあり, 0=空白)
-        const SHAPE_TEMPLATES = [
-            // 1x1
-            { matrix: [[1]], colorIdx: 0 },
-            // 2x1, 1x2
-            { matrix: [[1, 1]], colorIdx: 1 },
-            { matrix: [[1], [1]], colorIdx: 1 },
-            // 3x1, 1x3
-            { matrix: [[1, 1, 1]], colorIdx: 2 },
-            { matrix: [[1], [1], [1]], colorIdx: 2 },
-            // 4x1, 1x4
-            { matrix: [[1, 1, 1, 1]], colorIdx: 3 },
-            { matrix: [[1], [1], [1], [1]], colorIdx: 3 },
-            // 5x1, 1x5
-            { matrix: [[1, 1, 1, 1, 1]], colorIdx: 4 },
-            { matrix: [[1], [1], [1], [1], [1]], colorIdx: 4 },
-            // 2x2 スクエア
-            { matrix: [[1, 1], [1, 1]], colorIdx: 5 },
-            // 3x3 スクエア
-            { matrix: [[1, 1, 1], [1, 1, 1], [1, 1, 1]], colorIdx: 6 },
-            // L字 (小)
-            { matrix: [[1, 0], [1, 1]], colorIdx: 0 },
-            { matrix: [[0, 1], [1, 1]], colorIdx: 0 },
-            { matrix: [[1, 1], [1, 0]], colorIdx: 0 },
-            { matrix: [[1, 1], [0, 1]], colorIdx: 0 },
-            // L字 (大)
-            { matrix: [[1, 0, 0], [1, 0, 0], [1, 1, 1]], colorIdx: 2 },
-            { matrix: [[0, 0, 1], [0, 0, 1], [1, 1, 1]], colorIdx: 2 },
-            { matrix: [[1, 1, 1], [1, 0, 0], [1, 0, 0]], colorIdx: 2 },
-            { matrix: [[1, 1, 1], [0, 0, 1], [0, 0, 1]], colorIdx: 2 },
-            // T字
-            { matrix: [[1, 1, 1], [0, 1, 0]], colorIdx: 4 },
-            { matrix: [[0, 1, 0], [1, 1, 1]], colorIdx: 4 },
-            { matrix: [[1, 0], [1, 1], [1, 0]], colorIdx: 4 },
-            { matrix: [[0, 1], [1, 1], [0, 1]], colorIdx: 4 },
-            // 斜め (階段)
-            { matrix: [[1, 1, 0], [0, 1, 1]], colorIdx: 5 },
-            { matrix: [[0, 1, 1], [1, 1, 0]], colorIdx: 5 }
-        ];
-
-        // --- DOM要素 ---
-        const gridEl = document.getElementById('grid');
-        const trayEl = document.getElementById('tray');
-        const scoreEl = document.getElementById('scoreDisplay');
-        const highScoreEl = document.getElementById('highScoreDisplay');
-        const gameOverModal = document.getElementById('gameOverModal');
-        const finalScoreEl = document.getElementById('finalScore');
-        const comboDisplay = document.getElementById('comboDisplay');
-
-        // ドラッグ状態
-        let dragInfo = null;
-
-        // --- 初期化 ---
-        function initGrid() {
-            gridEl.innerHTML = '';
-            for (let r = 0; r < GRID_SIZE; r++) {
-                for (let c = 0; c < GRID_SIZE; c++) {
-                    const cell = document.createElement('div');
-                    cell.className = 'grid-cell w-full h-full';
-                    cell.dataset.row = r;
-                    cell.dataset.col = c;
-                    gridEl.appendChild(cell);
-                }
-            }
-        }
-
-        function updateBoardView() {
-            const cells = gridEl.children;
-            for (let r = 0; r < GRID_SIZE; r++) {
-                for (let c = 0; c < GRID_SIZE; c++) {
-                    const cell = cells[r * GRID_SIZE + c];
-                    const blockColor = board[r][c];
-                    
-                    // 古いジュエルクラスを削除
-                    cell.className = 'grid-cell w-full h-full';
-                    cell.innerHTML = '';
-                    
-                    if (blockColor) {
-                        cell.classList.add('jewel', blockColor);
-                    }
-                }
-            }
-        }
-
-        function getRandomShape() {
-            const template = SHAPE_TEMPLATES[Math.floor(Math.random() * SHAPE_TEMPLATES.length)];
-            return {
-                matrix: template.matrix,
-                colorClass: COLORS[template.colorIdx]
-            };
-        }
-
-        function spawnShapes() {
-            trayEl.innerHTML = '';
-            currentShapes = [getRandomShape(), getRandomShape(), getRandomShape()];
-            
-            currentShapes.forEach((shape, index) => {
-                const shapeContainer = document.createElement('div');
-                shapeContainer.className = 'tray-shape-container';
-                shapeContainer.style.gridTemplateColumns = `repeat(${shape.matrix[0].length}, 1fr)`;
-                shapeContainer.dataset.index = index;
-
-                // イベントリスナーの追加（タッチ＆マウス対応）
-                shapeContainer.addEventListener('mousedown', handleDragStart);
-                shapeContainer.addEventListener('touchstart', handleDragStart, { passive: false });
-
-                for (let r = 0; r < shape.matrix.length; r++) {
-                    for (let c = 0; c < shape.matrix[r].length; c++) {
-                        const block = document.createElement('div');
-                        // トレイ内での見た目用サイズ（固定）
-                        block.style.width = '24px';
-                        block.style.height = '24px';
-                        
-                        if (shape.matrix[r][c]) {
-                            block.className = `jewel ${shape.colorClass}`;
-                        } else {
-                            block.style.visibility = 'hidden';
-                        }
-                        shapeContainer.appendChild(block);
-                    }
-                }
-                trayEl.appendChild(shapeContainer);
-            });
-            checkGameOver();
-        }
-
-        // --- ドラッグ＆ドロップ処理 ---
-
-        function handleDragStart(e) {
-            // 左クリックまたはタッチのみ
-            if (e.type === 'mousedown' && e.button !== 0) return;
-            e.preventDefault(); // スクロール防止
-
-            const shapeIndex = e.currentTarget.dataset.index;
-            const shapeData = currentShapes[shapeIndex];
-            const originalElement = e.currentTarget;
-
-            // グリッドセルの実際のサイズを取得
-            const cellRect = gridEl.children[0].getBoundingClientRect();
-            const cellSize = cellRect.width;
-
-            // ドラッグ用のクローンを作成
-            const clone = document.createElement('div');
-            clone.className = 'drag-clone';
-            clone.style.gridTemplateColumns = `repeat(${shapeData.matrix[0].length}, ${cellSize}px)`;
-            clone.style.gap = '4px'; // グリッドのgapに合わせる
-
-            for (let r = 0; r < shapeData.matrix.length; r++) {
-                for (let c = 0; c < shapeData.matrix[r].length; c++) {
-                    const block = document.createElement('div');
-                    block.style.width = `${cellSize}px`;
-                    block.style.height = `${cellSize}px`;
-                    if (shapeData.matrix[r][c]) {
-                        block.className = `jewel ${shapeData.colorClass}`;
-                    } else {
-                        block.style.visibility = 'hidden';
-                    }
-                    clone.appendChild(block);
-                }
-            }
-
-            document.body.appendChild(clone);
-            originalElement.style.opacity = '0.2'; // トレイの元の要素を薄くする
-
-            // ドラッグ状態を保存
-            dragInfo = {
-                shape: shapeData,
-                index: shapeIndex,
-                clone: clone,
-                original: originalElement,
-                cellSize: cellSize
-            };
-
-            // 初期位置設定
-            moveClone(e);
-
-            // グローバルリスナーを追加
-            document.addEventListener('mousemove', handleDragMove);
-            document.addEventListener('mouseup', handleDragEnd);
-            document.addEventListener('touchmove', handleDragMove, { passive: false });
-            document.addEventListener('touchend', handleDragEnd);
-        }
-
-        function getPointerCoords(e) {
-            if (e.touches && e.touches.length > 0) {
-                return { x: e.touches[0].clientX, y: e.touches[0].clientY };
-            } else if (e.changedTouches && e.changedTouches.length > 0) {
-                return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
-            }
-            return { x: e.clientX, y: e.clientY };
-        }
-
-        function moveClone(e) {
-            if (!dragInfo) return;
-            const coords = getPointerCoords(e);
-            dragInfo.clone.style.left = `${coords.x}px`;
-            dragInfo.clone.style.top = `${coords.y}px`;
-        }
-
-        function handleDragMove(e) {
-            if (!dragInfo) return;
-            e.preventDefault(); // タッチ時のスクロールをさらに防止
-            moveClone(e);
-
-            // 配置候補の計算
-            const targetPos = getTargetGridPosition();
-            clearHoverEffects();
-
-            if (targetPos) {
-                const { row, col } = targetPos;
-                if (canPlaceShape(dragInfo.shape, row, col)) {
-                    showHoverEffect(dragInfo.shape, row, col);
-                }
-            }
-        }
-
-        function handleDragEnd(e) {
-            if (!dragInfo) return;
-
-            document.removeEventListener('mousemove', handleDragMove);
-            document.removeEventListener('mouseup', handleDragEnd);
-            document.removeEventListener('touchmove', handleDragMove);
-            document.removeEventListener('touchend', handleDragEnd);
-
-            const targetPos = getTargetGridPosition();
-            let placed = false;
-
-            if (targetPos) {
-                const { row, col } = targetPos;
-                if (canPlaceShape(dragInfo.shape, row, col)) {
-                    placeShape(dragInfo.shape, row, col);
-                    placed = true;
-                }
-            }
-
-            // クリーンアップ
-            clearHoverEffects();
-            document.body.removeChild(dragInfo.clone);
-
-            if (placed) {
-                // トレイから削除
-                dragInfo.original.remove();
-                currentShapes[dragInfo.index] = null;
-                
-                // スコア更新
-                addScore(dragInfo.shape.matrix.flat().filter(v => v === 1).length * 10);
-                
-                // ライン消去判定
-                checkLines();
-
-                // 3つ使い切ったら補充
-                if (currentShapes.every(s => s === null)) {
-                    setTimeout(spawnShapes, 300);
-                } else {
-                    checkGameOver();
-                }
-            } else {
-                // 元に戻す
-                dragInfo.original.style.opacity = '1';
-            }
-
-            dragInfo = null;
-        }
-
-        // --- グリッド判定ロジック ---
-
-        function getTargetGridPosition() {
-            if (!dragInfo) return null;
-            
-            // クローンの左上座標を取得 (translate(-50%, -120%) されているのでgetBoundingClientRectを使用)
-            const cloneRect = dragInfo.clone.getBoundingClientRect();
-            const gridRect = gridEl.getBoundingClientRect();
-
-            // グリッドの相対座標 (少しマージンを考慮)
-            const relativeX = cloneRect.left - gridRect.left;
-            const relativeY = cloneRect.top - gridRect.top;
-
-            // セル幅＋ギャップを考慮して計算 (tailwindcssのgap-1は4px)
-            const gap = 4;
-            const totalCellWidth = dragInfo.cellSize + gap;
-
-            // 半マス分ずれていてもスナップするように四捨五入
-            const col = Math.round(relativeX / totalCellWidth);
-            const row = Math.round(relativeY / totalCellWidth);
-
-            // 完全にグリッド外なら無視
-            if (row < -2 || row > GRID_SIZE + 2 || col < -2 || col > GRID_SIZE + 2) {
-                return null;
-            }
-
-            return { row, col };
-        }
-
-        function canPlaceShape(shape, startRow, startCol) {
-            for (let r = 0; r < shape.matrix.length; r++) {
-                for (let c = 0; c < shape.matrix[r].length; c++) {
-                    if (shape.matrix[r][c] === 1) {
-                        const boardRow = startRow + r;
-                        const boardCol = startCol + c;
-                        
-                        // 範囲外チェック
-                        if (boardRow < 0 || boardRow >= GRID_SIZE || boardCol < 0 || boardCol >= GRID_SIZE) {
-                            return false;
-                        }
-                        // 衝突チェック
-                        if (board[boardRow][boardCol] !== null) {
-                            return false;
-                        }
-                    }
-                }
-            }
-            return true;
-        }
-
-        function clearHoverEffects() {
-            document.querySelectorAll('.grid-cell.hover-valid').forEach(cell => {
-                cell.classList.remove('hover-valid');
-            });
-        }
-
-        function showHoverEffect(shape, startRow, startCol) {
-            const cells = gridEl.children;
-            for (let r = 0; r < shape.matrix.length; r++) {
-                for (let c = 0; c < shape.matrix[r].length; c++) {
-                    if (shape.matrix[r][c] === 1) {
-                        const boardRow = startRow + r;
-                        const boardCol = startCol + c;
-                        if (boardRow >= 0 && boardRow < GRID_SIZE && boardCol >= 0 && boardCol < GRID_SIZE) {
-                            const index = boardRow * GRID_SIZE + boardCol;
-                            cells[index].classList.add('hover-valid');
-                        }
-                    }
-                }
-            }
-        }
-
-        function placeShape(shape, startRow, startCol) {
-            for (let r = 0; r < shape.matrix.length; r++) {
-                for (let c = 0; c < shape.matrix[r].length; c++) {
-                    if (shape.matrix[r][c] === 1) {
-                        board[startRow + r][startCol + c] = shape.colorClass;
-                    }
-                }
-            }
-            updateBoardView();
-        }
-
-        // --- ライン消去とスコア ---
-
-        function checkLines() {
-            let linesCleared = 0;
-            const rowsToClear = [];
-            const colsToClear = [];
-
-            // 行のチェック
-            for (let r = 0; r < GRID_SIZE; r++) {
-                if (board[r].every(cell => cell !== null)) {
-                    rowsToClear.push(r);
-                }
-            }
-
-            // 列のチェック
-            for (let c = 0; c < GRID_SIZE; c++) {
-                let isFull = true;
-                for (let r = 0; r < GRID_SIZE; r++) {
-                    if (board[r][c] === null) {
-                        isFull = false;
-                        break;
-                    }
-                }
-                if (isFull) colsToClear.push(c);
-            }
-
-            linesCleared = rowsToClear.length + colsToClear.length;
-
-            if (linesCleared > 0) {
-                // コンボ処理
-                comboCount++;
-                showCombo(comboCount);
-
-                // スコア計算 (基本1ライン100点 + 複数ラインボーナス + コンボボーナス)
-                const linePoints = linesCleared * 100 * linesCleared;
-                const comboPoints = comboCount > 1 ? comboCount * 50 : 0;
-                addScore(linePoints + comboPoints);
-
-                // 消去アニメーションの適用
-                const cells = gridEl.children;
-                
-                rowsToClear.forEach(r => {
-                    for (let c = 0; c < GRID_SIZE; c++) {
-                        const cell = cells[r * GRID_SIZE + c];
-                        if(cell.firstChild) cell.firstChild.classList.add('clearing');
-                    }
-                });
-
-                colsToClear.forEach(c => {
-                    for (let r = 0; r < GRID_SIZE; r++) {
-                        const cell = cells[r * GRID_SIZE + c];
-                        if(cell.firstChild) cell.firstChild.classList.add('clearing');
-                    }
-                });
-
-                // アニメーション完了後に状態を更新
-                setTimeout(() => {
-                    rowsToClear.forEach(r => {
-                        for (let c = 0; c < GRID_SIZE; c++) board[r][c] = null;
-                    });
-                    colsToClear.forEach(c => {
-                        for (let r = 0; r < GRID_SIZE; r++) board[r][c] = null;
-                    });
-                    updateBoardView();
-                }, 300);
-
-            } else {
-                // ラインが消えなかったらコンボリセット
-                comboCount = 0;
-            }
-        }
-
-        function showCombo(count) {
-            if (count < 2) return;
-            comboDisplay.textContent = `${count} コンボ!`;
-            comboDisplay.classList.add('combo-anim');
-            
-            // 色の変化
-            const colors = ['#ffd700', '#ff4d4d', '#4d94ff', '#d24dff'];
-            comboDisplay.style.color = colors[Math.min(count - 2, colors.length - 1)];
-
-            setTimeout(() => {
-                comboDisplay.classList.remove('combo-anim');
-            }, 800);
-        }
-
-        function addScore(points) {
-            score += points;
-            animateValue(scoreEl, parseInt(scoreEl.textContent), score, 300);
-            
-            if (score > highScore) {
-                highScore = score;
-                animateValue(highScoreEl, parseInt(highScoreEl.textContent), highScore, 300);
-            }
-        }
-
-        // スコアのカウントアップアニメーション
-        function animateValue(obj, start, end, duration) {
-            let startTimestamp = null;
-            const step = (timestamp) => {
-                if (!startTimestamp) startTimestamp = timestamp;
-                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-                obj.innerHTML = Math.floor(progress * (end - start) + start);
-                if (progress < 1) {
-                    window.requestAnimationFrame(step);
-                }
-            };
-            window.requestAnimationFrame(step);
-        }
-
-        // --- ゲームオーバー判定 ---
-
-        function checkGameOver() {
-            let canPlaceAny = false;
-            
-            // トレイに残っている全てのシェイプについて
-            for (const shape of currentShapes) {
-                if (!shape) continue;
-                
-                // ボード上の全てのセルを始点として試す
-                for (let r = 0; r < GRID_SIZE; r++) {
-                    for (let c = 0; c < GRID_SIZE; c++) {
-                        if (canPlaceShape(shape, r, c)) {
-                            canPlaceAny = true;
-                            break;
-                        }
-                    }
-                    if (canPlaceAny) break;
-                }
-                if (canPlaceAny) break;
-            }
-
-            if (!canPlaceAny && currentShapes.some(s => s !== null)) {
-                // 少し遅延を入れてゲームオーバー表示
-                setTimeout(() => {
-                    finalScoreEl.textContent = score;
-                    gameOverModal.classList.remove('hidden');
-                }, 500);
-            }
-        }
-
-        function resetGame() {
-            score = 0;
-            comboCount = 0;
-            scoreEl.textContent = '0';
-            board = Array(GRID_SIZE).fill().map(() => Array(GRID_SIZE).fill(null));
-            gameOverModal.classList.add('hidden');
-            
-            updateBoardView();
-            spawnShapes();
-        }
-
-        // --- アプリ起動 ---
-        window.onload = () => {
-            initGrid();
-            resetGame();
-        };
-
-    </script>
+    <div class="ai-input-wrap">
+      <input class="ai-inp" id="aiUserInput" placeholder="AIへの指示を入力（例：「導入部を300字で書いて」）">
+      <button class="ai-send" id="aiSendBtn" onclick="sendAI()">送 信</button>
+    </div>
+
+    <div class="ai-response" id="aiResponse">
+      <div class="ai-placeholder">
+        ↑ クイックボタンか、指示を入力して送信してください<br>
+        <span style="font-size:8pt;color:rgba(255,255,255,.15)">テーマ・分析・提案を事前に入力しておくとより精度が上がります</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== TEACHER ====== -->
+<div class="page no-print" id="pg-teacher">
+  <div class="sec-head"><span class="sec-icon">👨‍🏫</span>教師確認パネル</div>
+
+  <div class="hint-box blue">
+    <strong>📋 教師確認モード</strong>
+    このブラウザに保存されている生徒の作業データを確認できます。コメントや進捗の確認にご活用ください。
+  </div>
+
+  <div class="teacher-wrap">
+    <div class="teacher-header">
+      <span style="font-size:16pt">🏫</span>
+      <div class="te-title">生徒作業一覧</div>
+      <button class="btn btn-outline btn-sm" onclick="loadStudentList()" style="padding:4px 10px;font-size:8pt;margin-left:auto;">🔄 更新</button>
+    </div>
+    <div class="student-list" id="studentList">
+      <div style="text-align:center;padding:30px;color:var(--ink-l);font-size:9pt;">データを読み込み中...</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /book -->
+
+<!-- ===== セーブバー ===== -->
+<div class="save-bar" id="saveBar">
+  <div class="s-badge" id="saveBadge">未ログイン</div>
+  <button class="s-btn save" onclick="saveData()">💾 保存</button>
+  <button class="s-btn print" onclick="window.print()">🖨</button>
+  <div class="s-stat" id="saveStat">最終保存：—</div>
+  <button class="s-btn out" onclick="logout()">ログアウト</button>
+</div>
+
+<script>
+// ============================================================
+// 定数
+// ============================================================
+// STU_PIN は学年+クラス+番号の組み合わせで動的生成するため削除
+const TCH_PIN = 'toyc';
+
+const TOPICS = {
+  '区分Ⅰ 生産・流通・経営': [
+    { t:'農業の担い手不足の解消', g:'農業就業者の減少・高齢化を背景に、次世代の担い手を育成・確保する方策について意見を述べよう。新規就農支援、スマート農業、農業法人化など多角的な視点で考えよう。' },
+    { t:'食料自給率の向上策', g:'カロリーベース38%という低い食料自給率をどう高めるか。国産農産物の消費拡大、農地利用、輸出促進など具体的な方策を提案しよう。' },
+    { t:'農産物のブランド化と6次産業化', g:'生産・加工・販売を一体化した6次産業化や地域ブランド農産物の展開について。農家の収益向上と地域活性化を結びつけた提案を考えよう。' },
+    { t:'スマート農業・農業のデジタル化', g:'AI・ドローン・IoTなどのデジタル技術を農業に活かす取り組みについて。省力化・高品質生産・若者参入促進の観点から提案しよう。' },
+    { t:'有機農業・環境にやさしい農業', g:'農薬・化学肥料を減らした有機農業の普及について。消費者の健康意識、環境保全、農業の持続性の観点から意見を述べよう。' },
+    { t:'農産物の輸出促進', g:'日本農産物の海外展開について。高品質・安全性を活かした輸出拡大、日本食の世界的な普及を背景に、農業の収益向上策を提案しよう。' },
+    { t:'農業経営の安定化', g:'農家の経営安定に向けた対策について。農業所得の向上、補助金制度の改善、農業保険の活用など、持続可能な農業経営の在り方を考えよう。' },
+  ],
+  '区分Ⅱ 開発・保全・創造': [
+    { t:'耕作放棄地の活用と農地保全', g:'全国42万haに上る耕作放棄地の解消について。農地の集積・集約化、移住者活用、農地バンクの活用など、農地を守り活かす方策を提案しよう。' },
+    { t:'農業とSDGs・環境保全', g:'農業とSDGsの関わり、農業生産における環境負荷軽減について。炭素農業、農業廃棄物削減、農業における環境配慮の取り組みを提案しよう。' },
+    { t:'農業廃棄物の削減と循環利用', g:'農業から発生する廃棄物（農業用プラスチック、農業残渣など）の削減・有効活用について。循環型農業の実現に向けた具体策を提案しよう。' },
+    { t:'農業用水の管理と水資源保全', g:'農業用水の適切な管理と水資源の保全について。老朽化した農業水利施設の更新、節水農業、水田の多面的機能などについて意見を述べよう。' },
+    { t:'気候変動への農業の適応策', g:'温暖化による農業への影響（病害虫・収量変動など）に対する適応策について。新品種開発、栽培管理の改善、農業技術の革新について提案しよう。' },
+    { t:'農山村の活性化と地域づくり', g:'過疎化が進む農山村の活性化について。移住促進、農業体験観光、地域コミュニティの維持など、農業を核にした地域づくりを提案しよう。' },
+    { t:'生物多様性の保全と農業の共存', g:'農業と自然環境の共生について。農薬使用の影響、生態系保全型農業、農業が持つ生物多様性保全機能について意見を述べよう。' },
+  ],
+  '区分Ⅲ 文化・生活': [
+    { t:'食育の推進と農業への理解促進', g:'子どもたちへの食農教育の充実について。食と農業のつながりを学ぶ機会の重要性、学校菜園・体験活動の推進などを具体的に提案しよう。' },
+    { t:'地産地消と地域食文化の継承', g:'地元で生産した農産物を地元で消費する地産地消の推進について。地域食文化の保存・継承と農業の活性化を結びつけた提案を考えよう。' },
+    { t:'食品ロスの削減と農業の役割', g:'年間523万トンとされる食品ロスの削減について。農業生産段階でのロス削減、消費者意識の向上、フードバンクとの連携など農業の視点から提案しよう。' },
+    { t:'農業体験学習と農業の魅力発信', g:'農業を知ってもらうための体験・発信活動について。農業インターンシップ、農業SNS発信、農業女子など、農業の魅力を広める取り組みを提案しよう。' },
+    { t:'農業文化の継承と伝統農法の保存', g:'日本各地に伝わる伝統的農業文化・農法の保護・継承について。世界農業遺産、伝統品種の保存、祭りと農業の関係など文化的視点から意見を述べよう。' },
+    { t:'農業と観光の融合（農業ツーリズム）', g:'農業体験と観光を組み合わせたグリーンツーリズムについて。農家民宿、農業体験旅行、インバウンド観光と農業の連携など具体的な提案をしよう。' },
+    { t:'若者の農業離れと農業の魅力発信', g:'農業に関わる若者が減っている現状と対策について。農業の稼げるイメージ再構築、農業系YouTuber、農業スタートアップなど現代的な視点で提案しよう。' },
+  ],
+};
+
+// ============================================================
+// ステート
+// ============================================================
+let currentUser = null; // { class, num, key, role }
+let isTeacher = false;
+let currentData = null;
+
+function emptyData() {
+  return {
+    theme:    { category:'', topic:'', whyChose:'', mainMessage:'' },
+    analysis: { situation:'', dataCont1:'', dataSrc1:'', dataCont2:'', dataSrc2:'', dataCont3:'', dataSrc3:'', problems:'', causes:'' },
+    opinion:  { stance:'', proposal1:'', proposal2:'', proposal3:'', expected:'', schoolRole:'' },
+    script:   { intro:'', body1:'', body2:'', conclusion:'' },
+    status: 'draft', teacherComment:'', savedAt:'',
+  };
+}
+
+// ============================================================
+// ログイン
+// ============================================================
+function switchLoginTab(tab) {
+  document.querySelectorAll('.ltab').forEach((b,i) => b.classList.toggle('active', (tab==='stu'&&i===0)||(tab==='tch'&&i===1)));
+  document.querySelectorAll('.lsec').forEach(s => s.classList.remove('active'));
+  document.getElementById('lsec-' + tab).classList.add('active');
+}
+
+function loginStudent() {
+  const cls = document.getElementById('classSelect').value;
+  const num = document.getElementById('stuNum').value.trim();
+  const pin = document.getElementById('stuPin').value;
+  const err = document.getElementById('stuErr');
+  const m = cls.match(/(\d+)年(\d+)組/);
+  const expectedPin = m ? (m[1] + m[2] + num.padStart(2,'0')) : '';
+  if (!cls || !num || pin !== expectedPin) { err.style.display='block'; return; }
+  err.style.display='none';
+  const key = 'ngy_' + cls + '_' + num.padStart(2,'0');
+  currentUser = { cls, num: num.padStart(2,'0'), key, role:'student' };
+  isTeacher = false;
+  document.getElementById('loginOverlay').style.display = 'none';
+  document.getElementById('saveBadge').textContent = cls + ' ' + num + '番';
+  document.getElementById('userLabel').textContent = cls + ' ' + num + '番';
+  document.getElementById('teacherTab').classList.add('hidden');
+  loadData();
+  updateProgress();
+}
+
+function loginTeacher() {
+  const pin = document.getElementById('tchPin').value;
+  const err = document.getElementById('tchErr');
+  if (pin !== TCH_PIN) { err.style.display='block'; return; }
+  err.style.display='none';
+  currentUser = { cls:'教師', num:'', key:'teacher', role:'teacher' };
+  isTeacher = true;
+  document.getElementById('loginOverlay').style.display = 'none';
+  document.getElementById('saveBadge').textContent = '教師モード';
+  document.getElementById('userLabel').textContent = '先生';
+  document.getElementById('teacherTab').classList.remove('hidden');
+  navTo('teacher');
+  loadStudentList();
+}
+
+function logout() {
+  if (currentData) saveData();
+  currentUser = null; isTeacher = false; currentData = null;
+  document.getElementById('loginOverlay').style.display = 'flex';
+  document.getElementById('stuPin').value = '';
+  document.getElementById('tchPin').value = '';
+  document.getElementById('stuErr').style.display = 'none';
+  document.getElementById('tchErr').style.display = 'none';
+}
+
+// ============================================================
+// ナビゲーション
+// ============================================================
+function navTo(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('pg-' + id).classList.add('active');
+  document.querySelector(`.nav-tab[data-page="${id}"]`).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+document.querySelectorAll('.nav-tab[data-page]').forEach(tab => {
+  tab.addEventListener('click', () => navTo(tab.dataset.page));
+});
+
+function saveAndGo(page) {
+  saveData();
+  navTo(page);
+}
+
+// ============================================================
+// データ管理
+// ============================================================
+function saveData() {
+  if (!currentUser || isTeacher) return;
+  collectFormData();
+  currentData.savedAt = new Date().toLocaleString('ja-JP');
+  try {
+    localStorage.setItem(currentUser.key, JSON.stringify(currentData));
+    const stat = document.getElementById('saveStat');
+    stat.textContent = '保存: ' + currentData.savedAt;
+    stat.className = 's-stat ok';
+    setTimeout(() => stat.className = 's-stat', 3000);
+    showToast('💾 保存しました');
+  } catch(e) {
+    const stat = document.getElementById('saveStat');
+    stat.textContent = '保存に失敗しました';
+    stat.className = 's-stat err';
+  }
+}
+
+function loadData() {
+  if (!currentUser || isTeacher) return;
+  const raw = localStorage.getItem(currentUser.key);
+  currentData = raw ? Object.assign(emptyData(), JSON.parse(raw)) : emptyData();
+  populateForm();
+  updateProgress();
+  if (currentData.savedAt) {
+    document.getElementById('saveStat').textContent = '前回保存: ' + currentData.savedAt;
+  }
+}
+
+function collectFormData() {
+  if (!currentData) return;
+  // Theme
+  const selCat = document.querySelector('input[name="category"]:checked');
+  currentData.theme.category   = selCat ? selCat.value : '';
+  currentData.theme.topic      = document.getElementById('topicSelect').value;
+  currentData.theme.whyChose   = document.getElementById('whyChose').value;
+  currentData.theme.mainMessage= document.getElementById('mainMessage').value;
+  // Analysis
+  currentData.analysis.situation = document.getElementById('situation').value;
+  currentData.analysis.problems  = document.getElementById('problems').value;
+  currentData.analysis.causes    = document.getElementById('causes').value;
+  ['dataCont1','dataSrc1','dataCont2','dataSrc2','dataCont3','dataSrc3'].forEach(f => {
+    const el = document.querySelector(`[data-field="${f}"]`);
+    if (el) currentData.analysis[f] = el.value;
+  });
+  // Opinion
+  currentData.opinion.stance    = document.getElementById('stance').value;
+  currentData.opinion.proposal1 = document.getElementById('proposal1').value;
+  currentData.opinion.proposal2 = document.getElementById('proposal2').value;
+  currentData.opinion.proposal3 = document.getElementById('proposal3').value;
+  currentData.opinion.expected  = document.getElementById('expected').value;
+  currentData.opinion.schoolRole= document.getElementById('schoolRole').value;
+  // Script
+  currentData.script.intro      = document.getElementById('s-intro').value;
+  currentData.script.body1      = document.getElementById('s-body1').value;
+  currentData.script.body2      = document.getElementById('s-body2').value;
+  currentData.script.conclusion = document.getElementById('s-conclusion').value;
+  updateProgress();
+}
+
+function populateForm() {
+  if (!currentData) return;
+  const d = currentData;
+  // Theme
+  if (d.theme.category) {
+    const radio = document.querySelector(`input[name="category"][value="${d.theme.category}"]`);
+    if (radio) { radio.checked = true; updateCategoryUI(d.theme.category); }
+  }
+  setV('topicSelect', d.theme.topic);
+  setV('whyChose', d.theme.whyChose);
+  setV('mainMessage', d.theme.mainMessage);
+  // Analysis
+  setV('situation', d.analysis.situation);
+  setV('problems', d.analysis.problems);
+  setV('causes', d.analysis.causes);
+  ['dataCont1','dataSrc1','dataCont2','dataSrc2','dataCont3','dataSrc3'].forEach(f => {
+    const el = document.querySelector(`[data-field="${f}"]`);
+    if (el) el.value = d.analysis[f] || '';
+  });
+  // Opinion
+  setV('stance', d.opinion.stance);
+  setV('proposal1', d.opinion.proposal1);
+  setV('proposal2', d.opinion.proposal2);
+  setV('proposal3', d.opinion.proposal3);
+  setV('expected', d.opinion.expected);
+  setV('schoolRole', d.opinion.schoolRole);
+  // Script
+  setV('s-intro', d.script.intro);
+  setV('s-body1', d.script.body1);
+  setV('s-body2', d.script.body2);
+  setV('s-conclusion', d.script.conclusion);
+  updateAllCharCounts();
+}
+
+function setV(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.value = val || '';
+}
+
+// ============================================================
+// 文字数カウント
+// ============================================================
+const CC_FIELDS = {
+  'whyChose':200, 'situation':300, 'problems':250, 'causes':250,
+  'stance':150, 'proposal1':200, 'proposal2':200, 'proposal3':200,
+  'expected':200, 'schoolRole':200,
+  's-intro':200, 's-body1':400, 's-body2':600, 's-conclusion':200,
+};
+
+function setupCharCounts() {
+  Object.entries(CC_FIELDS).forEach(([id, max]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', () => { updateCC(id, max); collectFormData(); });
+  });
+}
+
+function updateCC(id, max) {
+  const el = document.getElementById(id);
+  const cc = document.getElementById('cc-' + id);
+  if (!el || !cc) return;
+  const len = el.value.length;
+  cc.textContent = len + ' / ' + max + '字';
+  cc.className = 'char-count' + (len > max ? ' over' : len > max * .85 ? ' near' : '');
+}
+
+function updateAllCharCounts() {
+  Object.entries(CC_FIELDS).forEach(([id, max]) => updateCC(id, max));
+  updateScriptWC();
+}
+
+function updateScriptWC() {
+  const intro = (document.getElementById('s-intro')?.value||'').length;
+  const body1 = (document.getElementById('s-body1')?.value||'').length;
+  const body2 = (document.getElementById('s-body2')?.value||'').length;
+  const conc  = (document.getElementById('s-conclusion')?.value||'').length;
+  const total = intro + body1 + body2 + conc;
+  const mins  = (total / 200).toFixed(1);
+  document.getElementById('totalWC').textContent = total;
+  document.getElementById('totalMin').textContent = mins;
+  document.getElementById('scoreWC').textContent  = total;
+  document.getElementById('scoreTime').textContent = mins;
+}
+
+// ============================================================
+// カテゴリ・トピック
+// ============================================================
+function updateCategoryUI(catVal) {
+  ['rc-1','rc-2','rc-3'].forEach(id => document.getElementById(id).classList.remove('selected'));
+  if (catVal === '区分Ⅰ') document.getElementById('rc-1').classList.add('selected');
+  if (catVal === '区分Ⅱ') document.getElementById('rc-2').classList.add('selected');
+  if (catVal === '区分Ⅲ') document.getElementById('rc-3').classList.add('selected');
+
+  const topicCard = document.getElementById('topicCard');
+  topicCard.style.display = catVal ? 'block' : 'none';
+
+  const sel = document.getElementById('topicSelect');
+  sel.innerHTML = '<option value="">選択してください</option>';
+  const fullKey = Object.keys(TOPICS).find(k => k.includes(catVal));
+  if (fullKey) {
+    TOPICS[fullKey].forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.t; opt.textContent = item.t; sel.appendChild(opt);
+    });
+  }
+  updateTopicGuide();
+}
+
+function updateTopicGuide() {
+  const catVal = document.querySelector('input[name="category"]:checked')?.value || '';
+  const topic  = document.getElementById('topicSelect').value;
+  const guide  = document.getElementById('topicGuide');
+  if (!topic || !catVal) { guide.style.display='none'; return; }
+  const fullKey = Object.keys(TOPICS).find(k => k.includes(catVal));
+  const item = fullKey ? TOPICS[fullKey].find(t => t.t === topic) : null;
+  if (item) { guide.textContent = '💡 ' + item.g; guide.style.display='block'; }
+  else guide.style.display='none';
+}
+
+document.querySelectorAll('input[name="category"]').forEach(radio => {
+  radio.addEventListener('change', () => {
+    updateCategoryUI(radio.value);
+    collectFormData();
+  });
+});
+document.getElementById('topicSelect').addEventListener('change', () => {
+  updateTopicGuide();
+  collectFormData();
+});
+document.querySelectorAll('.r-card').forEach(card => {
+  card.addEventListener('click', () => {
+    const radio = card.querySelector('input[type="radio"]');
+    if (radio) { radio.checked = true; radio.dispatchEvent(new Event('change')); }
+  });
+});
+
+// ============================================================
+// 進捗計算
+// ============================================================
+function updateProgress() {
+  if (!currentData) return;
+  const d = currentData;
+  const pct = (obj, fields) => {
+    const filled = fields.filter(f => (obj[f]||'').trim().length > 0).length;
+    return Math.round(filled / fields.length * 100);
+  };
+  const pTheme    = pct(d.theme,    ['category','topic','whyChose','mainMessage']);
+  const pAnalysis = pct(d.analysis, ['situation','problems','causes']);
+  const pOpinion  = pct(d.opinion,  ['stance','proposal1','proposal2','proposal3']);
+  const pScript   = pct(d.script,   ['intro','body1','body2','conclusion']);
+  const overall   = Math.round((pTheme + pAnalysis + pOpinion + pScript) / 4);
+  ['theme','analysis','opinion','script'].forEach((key, i) => {
+    const v = [pTheme, pAnalysis, pOpinion, pScript][i];
+    const el = document.getElementById('pbar-' + key);
+    if (el) el.style.width = v + '%';
+    const pi = document.querySelectorAll('.prog-item')[i];
+    if (pi) pi.classList.toggle('done', v === 100);
+  });
+  document.getElementById('scoreTotal').textContent = overall;
+  updateScriptWC();
+}
+
+// ============================================================
+// AI生成（モック）
+// ============================================================
+const AI_TEMPLATES = {
+  draft: (d) => {
+    const topic   = d.theme.topic || 'テーマ未設定';
+    const cat     = d.theme.category || '';
+    const sit     = d.analysis.situation || '（現状分析を入力してください）';
+    const prob    = d.analysis.problems || '（問題点を入力してください）';
+    const cause   = d.analysis.causes || '（原因を入力してください）';
+    const stance  = d.opinion.stance || '農業の課題を解決すべきだと考えます';
+    const p1      = d.opinion.proposal1 || '第一の提案を入力してください';
+    const p2      = d.opinion.proposal2 || '第二の提案を入力してください';
+    const p3      = d.opinion.proposal3 || '第三の提案を入力してください';
+    const effect  = d.opinion.expected || '農業の発展と地域の活性化が期待できます';
+    return `【AI生成 発表原稿 全体構成案】\n\n━━━【導入】━━━\nみなさんは、${topic}について深く考えたことがありますか。私は日々の農業実習を通じて、この問題を肌で感じてきました。本日は「${topic}」について、私の意見を述べさせていただきます。\n\n━━━【現状・問題点】━━━\n${sit.trim()}\n\nこのような現状のなか、${prob.trim()}\n\nこの問題の背景には、${cause.trim()}\n\n━━━【私の主張】━━━\n${stance.trim()}\n\n━━━【提案】━━━\nこの課題を解決するために、私は次の3点を提案します。\n\n第一に、${p1.trim()}\n\n第二に、${p2.trim()}\n\n第三に、${p3.trim()}\n\n━━━【結論】━━━\n以上の取り組みを実現することで、${effect.trim()}\n農業を学ぶ私たちが率先してこれらの課題に取り組み、持続可能な農業の未来を切り拓いていきましょう。ご清聴ありがとうございました。\n\n※この文章はAIが生成した下書きです。自分の言葉で書き直し、体験談や具体的なデータを加えて完成させましょう。`;
+  },
+  intro: (d) => {
+    const topic = d.theme.topic || 'テーマ未設定';
+    const data1 = d.analysis.dataCont1 ? `（${d.analysis.dataCont1}）` : '';
+    return `【導入部 例文】\n\nみなさんは、${topic}という問題が今の日本農業にとって非常に重要な課題であることをご存知でしょうか${data1}。\n\n私は〇〇高校農業科〇年の〇〇と申します。日々の農業実習や地域農業の現状を見てきた中で、この問題を強く意識するようになりました。本日は「${topic}」について、私なりの意見と提案を述べさせていただきます。どうぞよろしくお願いいたします。\n\n※〇〇の部分は自分の情報に置き換えてください。体験談や驚きのデータで始めると聴衆の関心を引けます。`;
+  },
+  proposals: (d) => {
+    const p1 = d.opinion.proposal1 || '具体的な提案を入力してください';
+    const p2 = d.opinion.proposal2 || '具体的な提案を入力してください';
+    const p3 = d.opinion.proposal3 || '具体的な提案を入力してください';
+    return `【提案部 例文】\n\nこの課題を解決するために、私は以下の3点を強く訴えたいと思います。\n\n第一に、${p1.trim()}\nこれにより、〜という効果が期待できます。\n\n第二に、${p2.trim()}\nすでに一部の地域では実践されており、〜という成果が出ています。\n\n第三に、${p3.trim()}\n私の学校でも、この点について〜という取り組みを行っています。\n\n※各提案に「根拠・事例・学校での取り組み」を加えると説得力が増します。`;
+  },
+  conclusion: (d) => {
+    const topic  = d.theme.topic || 'この問題';
+    const effect = d.opinion.expected || '農業の持続的な発展';
+    return `【結論部 例文】\n\n以上、私は${topic}への対策として3つの提案を申し上げました。\n\nこれらの取り組みが実現すれば、${effect.trim()}につながると確信しています。\n\n農業を学ぶ私たちだからこそ、この問題に当事者として向き合い、解決に向けて行動する責任があります。農業の可能性を社会に示し、農業の未来を自分たちの手で切り拓いていきましょう。\n\nご清聴ありがとうございました。`;
+  },
+  improve: (d) => {
+    return `【文章改善アドバイス】\n\n現在の原稿をより良くするためのポイントをお伝えします。\n\n1. 📊 データの活用\n 「〜と言われています」より「〇〇省の調査によると〜です」のように出典を明記すると説得力が増します。\n\n2. 🎯 一文を短く\n 一文が50字を超える場合は分割しましょう。「〜であり、〜であるため、〜です」は「〜です。また〜です。そのため〜です。」と分けると聞き取りやすくなります。\n\n3. 💬 具体例の挿入\n 「私が農業実習で〜を経験したとき」「地元の〇〇農家さんから聞いた話ですが」など、自分の体験を交えると聴衆の心に響きます。\n\n4. 🔗 接続詞の意識\n「しかし・一方で・なぜなら・そのため・さらに」など接続詞を効果的に使うと論理の流れがわかりやすくなります。\n\n5. 🏁 結論の強調\n 最後の一文は短く、力強く締めくくりましょう。「農業の未来は、私たちの手の中にあります。」のような決意の言葉が効果的です。`;
+  },
+  data: (d) => {
+    const topic = d.theme.topic || '';
+    const cat   = d.theme.category || '';
+    return `【参考データ情報】\n\n意見発表で活用できる統計データの参照先をご案内します。\n\n📊 農林水産省関連\n・農業構造動態調査（農業就業人口・農家数）\n・食料需給表（食料自給率）\n・作物統計（農産物の生産量・作付面積）\n・農林業センサス（農地・農家の実態）\n\n🌏 環境・SDGs関連\n・環境省 温室効果ガス排出量統計\n・国連食糧農業機関（FAO）の世界農業データ\n\n🏘 地域農業関連\n・都道府県農業・農村統計\n・農地中間管理機構の活動報告\n\n💡 調査のコツ\n「農林水産省 + キーワード + 年度」で検索すると公式データが見つかります。データを引用する際は「〇〇省〇〇調査（年度）によると」と出典を明記しましょう。\n\n⚠️ 注意\nこのAIが提供するデータは参考情報です。発表に使用する際は必ず最新の公式資料で確認してください。`;
+  },
+};
+
+let aiTypingInterval = null;
+
+function quickAI(type) {
+  document.getElementById('aiUserInput').value = type === 'draft' ? '原稿全体を生成して'
+    : type === 'intro' ? '導入部の例文を作って'
+    : type === 'proposals' ? '提案部の例文を作って'
+    : type === 'conclusion' ? '結論部の例文を作って'
+    : type === 'improve' ? '文章改善アドバイスをして'
+    : 'データ・参考資料を教えて';
+  runAI(type);
+}
+
+function sendAI() {
+  const inp = document.getElementById('aiUserInput').value.trim();
+  if (!inp) return;
+  let type = 'draft';
+  if (/導入|はじめ|書き出し/i.test(inp)) type = 'intro';
+  else if (/提案|解決策|方策/i.test(inp)) type = 'proposals';
+  else if (/結論|まとめ|締め/i.test(inp)) type = 'conclusion';
+  else if (/改善|直し|アドバイス|ブラッシュ/i.test(inp)) type = 'improve';
+  else if (/データ|統計|資料|数字/i.test(inp)) type = 'data';
+  runAI(type);
+}
+
+function runAI(type) {
+  if (!currentData) collectFormData();
+  const d = currentData || emptyData();
+
+  const btn = document.getElementById('aiSendBtn');
+  btn.disabled = true;
+
+  const resp = document.getElementById('aiResponse');
+  resp.className = 'ai-response thinking';
+  resp.innerHTML = '<div class="ai-resp-label">AI 生成中</div><div class="ai-thinking-dots"><span></span><span></span><span></span></div>';
+
+  setTimeout(() => {
+    const text = AI_TEMPLATES[type] ? AI_TEMPLATES[type](d) : '指示を認識できませんでした。別の表現で入力してみてください。';
+    resp.className = 'ai-response';
+    resp.innerHTML = `<div class="ai-resp-label">AI 生成結果</div><div class="ai-resp-text" id="aiTyped"></div><div class="ai-resp-actions"><button class="ai-act-btn copy" onclick="copyAI()">📋 コピー</button><button class="ai-act-btn use" onclick="useAI()">✍ 原稿に転記</button></div>`;
+    typeText('aiTyped', text, 12);
+    btn.disabled = false;
+  }, 1200 + Math.random() * 800);
+}
+
+function typeText(id, text, speed) {
+  if (aiTypingInterval) clearInterval(aiTypingInterval);
+  const el = document.getElementById(id);
+  if (!el) return;
+  let i = 0;
+  el.textContent = '';
+  aiTypingInterval = setInterval(() => {
+    if (i < text.length) { el.textContent += text[i]; i++; el.scrollIntoView({block:'nearest'}); }
+    else clearInterval(aiTypingInterval);
+  }, speed);
+}
+
+function copyAI() {
+  const el = document.getElementById('aiTyped');
+  if (!el) return;
+  navigator.clipboard.writeText(el.textContent).then(() => showToast('📋 コピーしました'));
+}
+
+function useAI() {
+  const el = document.getElementById('aiTyped');
+  if (!el) return;
+  const text = el.textContent;
+  navTo('script');
+  setTimeout(() => {
+    const si = document.getElementById('s-intro');
+    if (si && !si.value) si.value = text.substring(0, 400);
+    showToast('✍ 原稿ページに転記しました');
+  }, 300);
+}
+
+// ============================================================
+// 先生パネル
+// ============================================================
+function loadStudentList() {
+  const list = document.getElementById('studentList');
+  const entries = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key.startsWith('ngy_')) continue;
+    try {
+      const data = JSON.parse(localStorage.getItem(key));
+      const parts = key.replace('ngy_','').split('_');
+      const cls = parts.slice(0, -1).join('_') || '不明';
+      const num = parts[parts.length - 1];
+      entries.push({ key, cls, num, data });
+    } catch(e) {}
+  }
+
+  if (entries.length === 0) {
+    list.innerHTML = '<div style="text-align:center;padding:30px;color:var(--ink-l);font-size:9pt;">📭 まだ生徒のデータはありません</div>';
+    return;
+  }
+
+  entries.sort((a, b) => a.cls.localeCompare(b.cls) || a.num.localeCompare(b.num));
+  list.innerHTML = '';
+
+  entries.forEach(({ key, cls, num, data }) => {
+    const pct = calcProgress(data);
+    const status = data.status || 'draft';
+    const statusLabel = {draft:'作業中', done:'提出済み', reviewed:'確認済み'}[status] || '作業中';
+    const card = document.createElement('div');
+    card.className = 'stu-card';
+    card.innerHTML = `
+      <div class="stu-card-top">
+        <span class="stu-icon">👤</span>
+        <div class="stu-name">${cls} ${num}番</div>
+        <span class="stu-status ${status}">${statusLabel}</span>
+      </div>
+      <div style="font-size:8pt;color:var(--ink-l);margin-top:4px">
+        テーマ: ${data.theme?.topic || '未選択'} &nbsp;|&nbsp; 進捗: ${pct}% &nbsp;|&nbsp; 保存: ${data.savedAt || '—'}
+      </div>
+      <div class="stu-progress-bar"><div class="stu-progress-fill" style="width:${pct}%"></div></div>
+      <div class="stu-detail" id="det-${key}">
+        ${buildDetailHTML(data, key)}
+      </div>`;
+    card.addEventListener('click', (e) => {
+      if (e.target.tagName === 'BUTTON') return;
+      const det = document.getElementById('det-' + key);
+      const isOpen = det.classList.contains('open');
+      document.querySelectorAll('.stu-detail.open').forEach(d => d.classList.remove('open'));
+      document.querySelectorAll('.stu-card.active-card').forEach(c => c.classList.remove('active-card'));
+      if (!isOpen) { det.classList.add('open'); card.classList.add('active-card'); }
+    });
+    list.appendChild(card);
+  });
+}
+
+function buildDetailHTML(data, key) {
+  const d = data;
+  return `
+    <div class="detail-section">
+      <div class="detail-sec-title">📌 テーマ</div>
+      <div class="detail-text">${d.theme?.category || '—'} / ${d.theme?.topic || '未選択'}<br>理由: ${d.theme?.whyChose || '—'}</div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-sec-title">🔍 現状分析</div>
+      <div class="detail-text">${(d.analysis?.situation || '未入力').substring(0, 200)}...</div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-sec-title">💡 意見・提案</div>
+      <div class="detail-text">主張: ${d.opinion?.stance || '—'}<br>提案①: ${d.opinion?.proposal1 || '—'}</div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-sec-title">✍ 発表原稿</div>
+      <div class="detail-text">${(d.script?.intro || '') + (d.script?.body1 || '') || '未記入'}</div>
+    </div>
+    <div class="te-comment-area">
+      <div style="font-size:8pt;font-weight:700;color:var(--blue);margin-bottom:6px">💬 教師コメント</div>
+      <textarea class="te-comment-inp" id="tcmt-${key}" rows="2" placeholder="コメントを入力...">${d.teacherComment || ''}</textarea>
+      <button class="te-btn approve" onclick="markReviewed('${key}')">✅ 確認済みにする</button>
+      <button class="te-btn comment" onclick="saveTeacherComment('${key}')">💬 コメントを保存</button>
+    </div>`;
+}
+
+function calcProgress(data) {
+  if (!data) return 0;
+  const fields = [
+    data.theme?.category, data.theme?.topic,
+    data.analysis?.situation, data.analysis?.problems,
+    data.opinion?.stance, data.opinion?.proposal1,
+    data.script?.intro, data.script?.body1,
+  ];
+  const filled = fields.filter(f => (f||'').trim().length > 0).length;
+  return Math.round(filled / fields.length * 100);
+}
+
+function markReviewed(key) {
+  try {
+    const data = JSON.parse(localStorage.getItem(key) || '{}');
+    data.status = 'reviewed';
+    data.teacherComment = document.getElementById('tcmt-' + key)?.value || '';
+    localStorage.setItem(key, JSON.stringify(data));
+    showToast('✅ 確認済みにしました');
+    loadStudentList();
+  } catch(e) {}
+}
+
+function saveTeacherComment(key) {
+  try {
+    const data = JSON.parse(localStorage.getItem(key) || '{}');
+    data.teacherComment = document.getElementById('tcmt-' + key)?.value || '';
+    localStorage.setItem(key, JSON.stringify(data));
+    showToast('💬 コメントを保存しました');
+  } catch(e) {}
+}
+
+// ============================================================
+// ユーティリティ
+// ============================================================
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ============================================================
+// 初期化
+// ============================================================
+setupCharCounts();
+['s-intro','s-body1','s-body2','s-conclusion'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', () => { updateScriptWC(); collectFormData(); });
+});
+
+// 自動保存 (2分ごと)
+setInterval(() => { if (currentUser && !isTeacher) saveData(); }, 120000);
+</script>
 </body>
 </html>
